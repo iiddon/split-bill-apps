@@ -244,10 +244,13 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
 .dirlink .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dirlink .mid b{font-size:16px}.dirlink .mid span{font-size:13px;color:var(--muted)}
 .ctools{display:flex;gap:8px}.ctools .btn{flex:1}
 .csearch{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.csearch input::-webkit-search-cancel-button{cursor:pointer}
 .csearch input{flex:1;border:0;outline:0;background:transparent;font:500 15px var(--font);color:var(--ink);min-width:0}
 .clist{background:var(--paper);border:1px solid #e8eae5;border-radius:20px;overflow:hidden}
 .frw{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px;border:0;border-bottom:1px solid #eceee9;background:none;text-align:left}
 .frw:last-child{border-bottom:0}
+.frw[hidden]{display:none}
+.frw.lastv{border-bottom:0}
 .frw[aria-current="true"]{background:var(--teal-soft)}
 .frw .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .frw .mid b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -261,6 +264,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
 .newf{border:2px solid var(--yellow);background:color-mix(in srgb,var(--yellow-soft) 55%,#fff);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .newf .nh{display:flex;align-items:center;gap:10px}
 .newf .tag{font-size:11px;font-weight:800;background:var(--yellow-soft);color:var(--yellow-ink);padding:2px 8px;border-radius:6px}
+.telrow{display:flex;gap:8px;flex-wrap:wrap}
 .newf .na{display:flex;gap:8px;flex-wrap:wrap}
 .cpanel{background:var(--paper);border:1px solid #e8eae5;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px}
 .fform{display:flex;flex-direction:column;gap:14px}
@@ -360,6 +364,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   const I={
     cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     gal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    copy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="12" height="16" rx="2"/><path d="M16 4V3a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h3"/></svg>',
     search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     users:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.6c2.6-.3 4.9 1.3 5.8 4.4"/></svg>',
@@ -596,6 +601,17 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(billList().some(b=>b.id!==exceptBill&&b.people.some(p=>ckey(p.name)===k)))return false;
     return !S.groups.some(g=>g.members.some(n=>ckey(n)===k));
   }
+  async function readTel(){
+    try{const t=await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
+      toast(t&&t.trim()?"Yang disalin bukan nomor HP. Salin nomornya dari profil WhatsApp dulu.":"Belum ada nomor yang disalin. Salin nomornya dari profil WhatsApp dulu.");return null;}
+    catch(e){toast("Tekan lama kolom nomor, lalu pilih Tempel");return undefined;}
+  }
+  async function pasteInto(id){
+    const ph=await readTel();const el=$(id);if(!el)return;
+    if(ph){el.value=fmtPhone(ph);el.dispatchEvent(new Event("input",{bubbles:true}));toast("Nomor ditempel");}
+    else if(ph===undefined)el.focus();
+  }
+  const telBtns=(id,pickAct)=>`<div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="${id}">${I.copy||""}Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="${pickAct}">Pilih dari kontak HP</button>`:""}</div>`;
   async function pickRaw(){
     try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});const c=r&&r[0];if(!c)return null;
       const tel=(c.tel||[]).map(normPhone).find(Boolean);const name=((c.name||[])[0]||"").trim();
@@ -782,7 +798,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       ${f?`<div style="display:flex;align-items:center;gap:12px"><span class="av l" style="--c:${COLORS[Math.abs([...k].reduce((a,c)=>a+c.charCodeAt(0),0))%COLORS.length]};width:52px;height:52px;font-size:20px">${esc(ini(f.name))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 style="font-size:20px;font-weight:800;overflow-wrap:anywhere">${esc(f.name)}${f.me?" (kamu)":""}</h2><span class="small">${f.bills?`Ikut ${f.bills} tagihan`:"Belum ikut tagihan"}${f.due?` · utang ${fmt(f.due)}`:""}</span></div></div>`:`<h2 style="font-size:20px;font-weight:800">Tambah teman</h2>`}
       <label class="lbl">Nama<input class="inp" id="fName" value="${esc(f?f.name:"")}" placeholder="mis. Rina" autocomplete="off" required></label>
       <label class="lbl">Nomor WhatsApp${f?"":" (opsional)"}<input class="inp" id="fPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(f?fmtPhone(f.phone):"")}" placeholder="mis. 0812 3456 7890"></label>
-      ${canPick()?`<button type="button" class="btn sm" data-act="f-pick" style="align-self:flex-start">Pilih dari kontak HP</button>`:""}
+      ${telBtns("fPhone","f-pick")}
       ${f&&f.bills?`<p class="small">Ganti nama juga mengganti nama ini di semua tagihan dan grup.</p>`:""}
       <button class="btn teal big" type="submit">Simpan</button>
       ${f&&!f.me?`<button type="button" class="btn ghost danger" data-act="f-del" data-key="${esc(k)}">Hapus dari daftar teman</button><p class="small" style="margin-top:-8px;text-align:center">Tagihan lama tetap aman, hanya nama dan nomornya yang dihapus dari daftar.</p>`:""}
@@ -793,14 +809,14 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const all=friendDir();const flt=S.cFilter==="none";
     const list=flt?all.filter(f=>!f.phone):all;const none=all.filter(f=>!f.phone).length;
     const sel=wideScreen()?(all.find(f=>f.key===S.cSel)||all[0]):null;
-    const row=(f,i)=>`<button type="button" class="frw" data-act="friend-open" data-key="${esc(f.key)}" data-q="${esc(f.name.toLowerCase())}" ${sel&&sel.key===f.key?'aria-current="true"':""}>
+    const row=(f,i)=>`<button type="button" class="frw" data-act="friend-open" data-key="${esc(f.key)}" data-q="${esc(f.name.toLowerCase())}" data-ph="${esc(f.phone||"")}" ${sel&&sel.key===f.key?'aria-current="true"':""}>
       <span class="av l" style="--c:${COLORS[Math.abs([...f.key].reduce((a,c)=>a+c.charCodeAt(0),0))%COLORS.length]}">${esc(ini(f.name))}</span>
       <span class="mid"><b>${esc(f.name)}${f.me?" (kamu)":""}</b>${f.phone?`<span>${esc(fmtPhone(f.phone))}</span>`:`<span class="none">Belum ada nomor</span>`}<small>${f.bills?`${f.bills} tagihan`:"Belum ikut tagihan"}${f.due?` · utang ${fmt(f.due)}`:f.bills?" · lunas":""}</small></span>
       ${f.phone?`<span class="wa" aria-hidden="true">${I.chat}</span><span class="chev" aria-hidden="true">${I.chev}</span>`:`<span class="addn">Tambah nomor</span>`}</button>`;
     return `<header class="top"><button type="button" class="iconbtn" data-act="back" data-view="friends" aria-label="Kembali ke Teman">${I.back}</button><div class="ttl"><h1>Daftar teman</h1><span class="sub">${all.length} teman · ${all.length-none} punya nomor WhatsApp</span></div></header>
     <section class="sec cgrid" style="margin-top:6px">
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
-        ${all.length>5?`<label class="csearch">${I.search||""}<input id="cQ" placeholder="Cari teman" aria-label="Cari teman" autocomplete="off" value="${esc(S.cQ||"")}"></label>`:""}
+        ${all.length>1?`<label class="csearch">${I.search||""}<input id="cQ" type="search" placeholder="Cari nama atau nomor" aria-label="Cari teman" autocomplete="off" enterkeyhint="search" value="${esc(S.cQ||"")}"></label>`:""}
         <div class="ctools"><button type="button" class="btn yellow" data-act="friend-new">${I.plus}Tambah teman</button>${canPick()?`<button type="button" class="btn" data-act="friend-import">Dari kontak HP</button>`:""}</div>
         ${none&&all.length?`<div class="chips2" role="group" aria-label="Saring"><button type="button" data-act="c-filter" data-f="" aria-pressed="${!flt}">Semua</button><button type="button" data-act="c-filter" data-f="none" aria-pressed="${flt}">Belum ada nomor · ${none}</button></div>`:""}
         ${list.length?`<div class="clist" id="cList">${list.map(row).join("")}</div><p class="small" id="cEmpty" hidden>Tidak ada teman dengan nama itu.</p>`:`<div class="empty">Teman yang ikut tagihan otomatis masuk ke sini. Kamu juga bisa menambah teman dan nomor WhatsApp-nya dulu.<button type="button" class="btn sm teal" data-act="friend-new">${I.plus}Tambah teman</button></div>`}
@@ -816,8 +832,10 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   function filterContacts(){
     const q=(($("cQ")||{}).value||"").trim().toLowerCase();S.cQ=q;let n=0;
-    document.querySelectorAll("#cList .frw").forEach(r=>{const on=!q||r.dataset.q.includes(q);r.hidden=!on;if(on)n++;});
-    const e=$("cEmpty");if(e)e.hidden=n>0;
+    const qd=q.replace(/\D/g,"");let last=null;
+    document.querySelectorAll("#cList .frw").forEach(r=>{r.classList.remove("lastv");const on=!q||r.dataset.q.includes(q)||(qd.length>=3&&(r.dataset.ph||"").includes(qd.replace(/^0/,"")));r.hidden=!on;if(on){n++;last=r;}});
+    if(last)last.classList.add("lastv");
+    const l=$("cList");if(l)l.hidden=n===0;const e=$("cEmpty");if(e)e.hidden=n>0;
   }
   function renameEverywhere(oldName,newName){
     const k=ckey(oldName);let n=0;
@@ -1118,9 +1136,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   /* people */
   function newfHtml(){
     const q=(S.sheet&&S.sheet.newQ)||[];const n=q[0];if(!n)return "";
-    return `<div class="newf"><div class="nh"><span class="av l" style="--c:${(cur().people.find(p=>ckey(p.name)===ckey(n))||{}).color||COLORS[0]}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya?</span></div></div>
-      ${S.sheet.npType?`<div class="frow"><label class="lbl">Nomor WhatsApp<input class="inp" id="npTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="mis. 0812 3456 7890"></label><button type="button" class="btn teal" data-act="np-save">Simpan</button></div><button type="button" class="btn sm ghost" data-act="np-skip" style="align-self:flex-start">Lewati</button>`
-      :`<div class="na">${canPick()?`<button type="button" class="btn sm teal" data-act="np-pick">Dari kontak HP</button>`:""}<button type="button" class="btn sm${canPick()?"":" teal"}" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
+    return `<div class="newf"><div class="nh"><span class="av l" style="--c:${(cur().people.find(p=>ckey(p.name)===ckey(n))||{}).color||COLORS[0]}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya? Salin nomornya dari profil WhatsApp, lalu ketuk Tempel nomor.</span></div></div>
+      ${S.sheet.npType?`<div class="frow"><label class="lbl">Nomor WhatsApp<input class="inp" id="npTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="mis. 0812 3456 7890"></label><button type="button" class="btn teal" data-act="np-save">Simpan</button></div><div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="npTel">Tempel nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`
+      :`<div class="na"><button type="button" class="btn sm teal" data-act="np-paste">Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="np-pick">Dari kontak HP</button>`:""}<button type="button" class="btn sm" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
   }
   function npDone(ph){
     const n=S.sheet.newQ.shift();
@@ -1157,7 +1175,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const cur0=phoneOf(name);S.sheet={type:"phone",name,msg:msg||null};
     openSheet(`${grab}<div class="sh"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="k">Nomor WhatsApp</span><h2>${esc(name)}</h2></div></div>
       <label class="lbl">Nomor WhatsApp<input class="inp" id="phInp" type="tel" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(cur0))}" placeholder="mis. 0812 3456 7890"></label>
-      ${canPick()?`<button type="button" class="btn" data-act="ph-pick">Pilih dari kontak HP</button>`:""}
+      ${telBtns("phInp","ph-pick")}
       <p class="small" id="phHint">Disimpan untuk ${esc(name)}, jadi tagihan berikutnya langsung masuk ke chat-nya.</p>
       ${msg?`<a class="btn teal big" id="phGo" href="#" target="_blank" rel="noopener" aria-disabled="true">${I.chat}Simpan &amp; kirim tagihan</a>
         <a class="btn ghost" href="${esc(waHref(msg))}" target="_blank" rel="noopener" style="white-space:normal;height:auto;min-height:44px;text-align:center">Kirim tanpa nomor (pilih kontak di WhatsApp)</a>`
@@ -1184,7 +1202,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       <form class="pform" data-form="rename-person">
         <label class="lbl">Nama<input class="inp" id="pRename" value="${esc(p.name)}" autocomplete="off"></label>
         <label class="lbl">Nomor WhatsApp (opsional)<input class="inp" id="pPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(phoneOf(p.name)))}" placeholder="mis. 0812 3456 7890"></label>
-        ${canPick()?`<button type="button" class="btn sm" data-act="ph-pick-person" style="align-self:flex-start">Pilih dari kontak HP</button>`:""}
+        ${telBtns("pPhone","ph-pick-person")}
         <button class="btn teal" type="submit">Simpan</button></form>
       <div class="sacts"><button type="button" class="btn danger grow" data-act="person-del" data-pid="${pid}">Hapus dari tagihan</button><button type="button" class="btn grow" data-act="sheet-done">Tutup</button></div>`);
   }
@@ -1441,6 +1459,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "c-filter":el=>{S.cFilter=el.dataset.f||"";render();},
     "ap-pick":async()=>{const c=await pickRaw();if(!c)return;const b=cur();const name=c.name||fmtPhone(c.tel);
       const ex=b.people.find(p=>ckey(p.name)===ckey(name));if(!ex)addPerson(b,name);saveBill(b);setPhone(ex?ex.name:name,c.tel);render();sheetAddPerson();toast(ex?`Nomor ${name} disimpan`:`${name} ditambahkan`);},
+    "paste-tel":el=>pasteInto(el.dataset.target),
+    "np-paste":async()=>{const ph=await readTel();if(ph)npDone(ph);else if(ph===undefined){S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);}},
     "np-pick":async()=>{const c=await pickRaw();if(c)npDone(c.tel);},
     "np-type":()=>{S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);},
     "np-save":()=>{const raw=$("npTel").value.trim();const ph=normPhone(raw);if(!ph){toast("Nomor WhatsApp belum valid");$("npTel").focus();return;}npDone(ph);},
