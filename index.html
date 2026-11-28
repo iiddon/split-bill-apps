@@ -709,11 +709,17 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const a=e.target.closest('a[href^="https://wa.me/"]');if(!a||e.defaultPrevented)return;
     const u=new URL(a.href);const ph=u.pathname.replace(/\D/g,"");if(a.id==="phGo"&&!normPhone(($("phInp")||{}).value))return;
     e.preventDefault();
+    const txt=u.searchParams.get("text")||"";
+    // Tagih from the Teman page: picture of that friend's whole recap, matching the recap text
+    if(a.dataset.slug){const D=debtData(a.dataset.slug);
+      if(D&&D.open.length){renderImg(ctx=>drawDebt(ctx,D,560),560).then(blobB64)
+        .then(b64=>SB.shareWhatsApp({base64:b64,filename:("utang-"+D.name).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+".png",text:txt,phone:ph}))
+        .catch(err=>toast("WhatsApp tidak bisa dibuka ("+(err&&err.message||"error")+")"));return;}}
     if(a.dataset.bid&&S.view==="debt"){const D=debtData();const r=D&&D.open.find(x=>x.b.id===a.dataset.bid);
       if(r){renderImg(ctx=>drawDebt(ctx,Object.assign({},D,{open:[r],total:r.d.due,single:true}),560),560).then(blobB64)
         .then(b64=>SB.shareWhatsApp({base64:b64,filename:("tagihan-"+(r.b.title||"split-bill")).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+".png",text:u.searchParams.get("text")||"",phone:ph}))
         .catch(err=>toast("WhatsApp tidak bisa dibuka ("+(err&&err.message||"error")+")"));return;}}
-    nativeShare(u.searchParams.get("text")||"",ph,!!ph);
+    nativeShare(txt,ph,!!ph&&["summary","debt","event"].includes(S.view));
   });
   async function readTel(){
     try{const t=SB?((await SB.readClipboard())||{}).text||"":await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
@@ -745,9 +751,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(!tel){toast(tels.length?`Nomor ${tels[0]} tidak dikenali`:"Kontak itu tidak punya nomor HP");return null;}
     return {name,tel};
   }
-  function tagihBtn(name,text,label,cls,bid){
+  function tagihBtn(name,text,label,cls,bid,slug){
     cls=cls||"tagih";const ph=phoneOf(name);
-    return ph?`<a class="${cls}" ${bid?`data-bid="${esc(bid)}"`:""} href="${esc(waHref(text,ph))}" target="_blank" rel="noopener" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</a>`
+    return ph?`<a class="${cls}" ${bid?`data-bid="${esc(bid)}"`:""} ${slug?`data-slug="${esc(slug)}"`:""} href="${esc(waHref(text,ph))}" target="_blank" rel="noopener" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</a>`
       :`<button type="button" class="${cls}" data-act="tagih-ask" data-name="${esc(name)}" data-msg="${esc(text)}" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</button>`;
   }
   function personMsg(b,p,C){
@@ -910,7 +916,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       ${owed.map((o,i)=>`<div class="pcard"><button type="button" class="pmain" data-act="open-debt" data-slug="${slugOf(o.name)}" aria-label="Lihat rincian utang ${esc(o.name)}"><span class="av l" style="--c:${COLORS[i%COLORS.length]}">${esc(ini(o.name))}</span>
         <span class="mid"><b>${esc(o.name)}</b><span>${o.list.length} tagihan · ${esc(o.list.map(x=>x.b.title).slice(0,3).join(", "))}${o.list.length>3?", …":""}</span></span>
         <b class="num" style="font-size:16px">${fmt(o.total)}</b><span class="chev" aria-hidden="true">${I.chev}</span></button>
-        <div class="pacts">${tagihBtn(o.name,rekapMsg(o),"Tagih")}<button type="button" class="paybtn" data-act="settle-all" data-name="${esc(o.name)}">Lunas semua</button></div></div>`).join("")}
+        <div class="pacts">${tagihBtn(o.name,rekapMsg(o),"Tagih","",null,slugOf(o.name))}<button type="button" class="paybtn" data-act="settle-all" data-name="${esc(o.name)}">Lunas semua</button></div></div>`).join("")}
     </section>`:"";
     const dir=friendDir(),withNo=dir.filter(f=>f.phone).length;
     return `<header class="top"><div class="ttl"><h1 class="big">Teman &amp; grup</h1><span class="sub">Rekap utang teman dan grup yang sering patungan.</span></div></header>
@@ -1016,10 +1022,10 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       <div class="row"><button type="button" class="btn" data-act="copy-text">Salin teks</button><button type="button" class="btn" data-act="save-img">Simpan gambar</button></div>`:""}
     </div>`;
   }
-  function debtData(){
-    const rows=personBills(S.debtSlug);if(!rows.length)return null;
+  function debtData(slug){
+    slug=slug||S.debtSlug;const rows=personBills(slug);if(!rows.length)return null;
     const name=rows[0].p.name.trim();const open=rows.filter(r=>!r.paid&&r.d.due>0);
-    const i=owedSummary().findIndex(o=>slugOf(o.name)===S.debtSlug);
+    const i=owedSummary().findIndex(o=>slugOf(o.name)===slug);
     return {name,open,total:open.reduce((a,r)=>a+r.d.due,0),color:COLORS[(i<0?0:i)%COLORS.length]};
   }
   function photoBtn(b){
@@ -1388,7 +1394,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="22";
+  const APP_VER="23";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
