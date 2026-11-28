@@ -93,6 +93,13 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .sec-h h3{font-size:17px;font-weight:800}
 .link{border:0;background:none;padding:6px 0;color:var(--teal);font-weight:700;font-size:13px}
 .rowc[hidden]{display:none}
+.evcar{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;margin:0 -18px;padding:0 18px 2px;scrollbar-width:none}
+.evcar::-webkit-scrollbar{display:none}
+.evc{flex:0 0 auto;width:min(210px,62vw);scroll-snap-align:start;background:var(--paper);border:1px solid #e8eae5;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink)}
+.evc .t{display:flex;align-items:center;gap:8px;min-width:0}.evc .t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evc .ico{width:28px;height:28px;border-radius:9px;background:var(--dark);color:var(--yellow);display:flex;align-items:center;justify-content:center;flex:none}.evc .ico svg{width:16px;height:16px}
+.evc .s{font-size:12.5px;color:var(--muted)}
+.evc .e{display:flex;align-items:center;justify-content:space-between;gap:8px}.evc .e b{font-size:15px;font-weight:800}
 .rowc{position:relative;background:var(--paper);border:1px solid #e8eae5;border-radius:20px;display:flex;align-items:stretch;width:100%;overflow:hidden}
 .rowmain{flex:1;min-width:0;display:flex;gap:14px;align-items:center;padding:14px 8px 14px 16px;border:0;background:none;text-align:left}
 .rowdel{width:46px;flex:none;border:0;border-left:1px solid #eef0ec;background:none;color:#8a949e;display:flex;align-items:center;justify-content:center;padding:0;font:800 12px var(--font);transition:width .15s}
@@ -853,6 +860,14 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       <span class="end"><b class="num">${fmt(C.grand)}</b><span class="pill ${st.cls}">${st.txt}</span></span></button>
       <button type="button" class="rowdel" data-act="row-del" data-id="${b.id}" aria-label="Hapus tagihan ${esc(b.title)}">${I.trash}</button></div>`;
   }
+  // compact card for Beranda: all events in one swipeable row, so Beranda still fits one screen
+  function evCard(ev){
+    const E=evCompute(ev);const unpaid=E.people.filter(x=>x.open>0&&!isMe(x.name)).length;
+    return `<button type="button" class="evc" data-act="open-event" data-id="${ev.id}">
+      <span class="t"><span class="ico">${I.flag}</span><b>${esc(ev.name)}</b></span>
+      <span class="s">${E.bills.length} struk · ${E.people.length} orang</span>
+      <span class="e"><b class="num">${fmt(E.grand)}</b><span class="pill ${unpaid?"warn":"ok"}">${unpaid?unpaid+" belum":"Lunas"}</span></span></button>`;
+  }
   function evRow(ev){
     const E=evCompute(ev);const unpaid=E.people.filter(x=>x.open>0&&!isMe(x.name)).length;
     return `<button type="button" class="rowc evrow" data-act="open-event" data-id="${ev.id}" style="padding:14px 16px;gap:14px;align-items:center">
@@ -869,7 +884,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   function fitHome(){
     const rows=[...document.querySelectorAll("#recentList .rowc")];if(!rows.length)return;
     const nav=document.querySelector(".nav");const limit=(nav?nav.getBoundingClientRect().top:innerHeight)-8;
-    let hidden=0;for(let i=rows.length-1;i>=2;i--){if(rows[i].getBoundingClientRect().bottom+window.scrollY>limit){rows[i].hidden=true;hidden++;}else break;}
+    let hidden=0;for(let i=rows.length-1;i>=1;i--){if(rows[i].getBoundingClientRect().bottom+window.scrollY>limit){rows[i].hidden=true;hidden++;}else break;}
     const more=$("recentMore");if(more)more.hidden=!(hidden||billList().length>4);
   }
   window.addEventListener("resize",()=>{if(S.view==="home"){document.querySelectorAll("#recentList .rowc").forEach(r=>r.hidden=false);fitHome();}});
@@ -892,7 +907,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       <button type="button" class="btn" data-act="new-manual">${I.plus}Isi manual</button>
       <button type="button" class="btn" data-act="nav" data-view="friends">${I.users}Grup tersimpan</button>
     </div>
-    ${evList().length?`<section class="sec" aria-labelledby="ev-h"><div class="sec-h"><h3 id="ev-h">Acara</h3></div>${evList().slice(0,3).map(evRow).join("")}</section>`:""}
+    ${evList().length?`<section class="sec" aria-labelledby="ev-h"><div class="sec-h"><h3 id="ev-h">Acara</h3>${evList().length>1?`<span class="small">${evList().length} acara · geser</span>`:""}</div><div class="evcar">${evList().map(evCard).join("")}</div></section>`:""}
     <section class="sec" aria-labelledby="recent-h">
       <div class="sec-h"><h3 id="recent-h">Tagihan terakhir</h3><button type="button" class="link" id="recentMore" data-act="nav" data-view="history" ${billList().length>4?"":"hidden"}>Lihat semua</button></div>
       ${list.length?`<div id="recentList" style="display:flex;flex-direction:column;gap:8px">${list.map(billRow).join("")}</div>`:`<div class="empty">Belum ada tagihan. Foto struk pertamamu, atau isi item secara manual.</div>`}
@@ -1394,7 +1409,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="23";
+  const APP_VER="24";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
