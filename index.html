@@ -642,7 +642,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   // a name we have never seen before (no bill, group or saved contact): worth asking for a number once
   function isNewName(name,exceptBill){
-    const k=ckey(name);if(!k||isMe(name)||S.contacts[k])return false;
+    const k=ckey(name);if(!k||isMe(name)||(S.contacts[k]&&!S.contacts[k].hidden))return false;
     if(billList().some(b=>b.id!==exceptBill&&b.people.some(p=>ckey(p.name)===k)))return false;
     return !S.groups.some(g=>g.members.some(n=>ckey(n)===k));
   }
@@ -708,7 +708,12 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   if(SB)document.addEventListener("click",e=>{
     const a=e.target.closest('a[href^="https://wa.me/"]');if(!a||e.defaultPrevented)return;
     const u=new URL(a.href);const ph=u.pathname.replace(/\D/g,"");if(a.id==="phGo"&&!normPhone(($("phInp")||{}).value))return;
-    e.preventDefault();nativeShare(u.searchParams.get("text")||"",ph,!!ph);
+    e.preventDefault();
+    if(a.dataset.bid&&S.view==="debt"){const D=debtData();const r=D&&D.open.find(x=>x.b.id===a.dataset.bid);
+      if(r){renderImg(ctx=>drawDebt(ctx,Object.assign({},D,{open:[r],total:r.d.due,single:true}),560),560).then(blobB64)
+        .then(b64=>SB.shareWhatsApp({base64:b64,filename:("tagihan-"+(r.b.title||"split-bill")).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+".png",text:u.searchParams.get("text")||"",phone:ph}))
+        .catch(err=>toast("WhatsApp tidak bisa dibuka ("+(err&&err.message||"error")+")"));return;}}
+    nativeShare(u.searchParams.get("text")||"",ph,!!ph);
   });
   async function readTel(){
     try{const t=SB?((await SB.readClipboard())||{}).text||"":await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
@@ -740,9 +745,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(!tel){toast(tels.length?`Nomor ${tels[0]} tidak dikenali`:"Kontak itu tidak punya nomor HP");return null;}
     return {name,tel};
   }
-  function tagihBtn(name,text,label,cls){
+  function tagihBtn(name,text,label,cls,bid){
     cls=cls||"tagih";const ph=phoneOf(name);
-    return ph?`<a class="${cls}" href="${esc(waHref(text,ph))}" target="_blank" rel="noopener" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</a>`
+    return ph?`<a class="${cls}" ${bid?`data-bid="${esc(bid)}"`:""} href="${esc(waHref(text,ph))}" target="_blank" rel="noopener" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</a>`
       :`<button type="button" class="${cls}" data-act="tagih-ask" data-name="${esc(name)}" data-msg="${esc(text)}" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</button>`;
   }
   function personMsg(b,p,C){
@@ -991,7 +996,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         ${r.d.due!==r.d.total?`<div><span>Pembulatan</span><span>${r.d.due-r.d.total>0?"+":""}${fmtN(r.d.due-r.d.total)}</span></div>`:""}
         <div class="dsum"><span>Total</span><span>${fmt(r.d.due)}</span></div></div>
       <div class="pacts" style="padding-left:0">${r.paid?(r.payer&&r.payer.id===r.p.id?`<span class="pill ok">${I.check}Menalangi</span>`:`<button type="button" class="paybtn" data-act="settle-one" data-bid="${r.b.id}" data-pid="${r.p.id}" aria-pressed="true">${I.check}Lunas</button>`)
-        :`${tagihBtn(r.p.name,personMsg(r.b,r.p,r.C),"Tagih tagihan ini")}<button type="button" class="paybtn" data-act="settle-one" data-bid="${r.b.id}" data-pid="${r.p.id}" aria-pressed="false">Tandai lunas</button>`}</div>
+        :`${tagihBtn(r.p.name,personMsg(r.b,r.p,r.C),"Tagih tagihan ini","",r.b.id)}<button type="button" class="paybtn" data-act="settle-one" data-bid="${r.b.id}" data-pid="${r.p.id}" aria-pressed="false">Tandai lunas</button>`}</div>
     </div>`;
     return `<header class="top"><button type="button" class="iconbtn" data-act="back" data-view="friends" aria-label="Kembali ke Teman">${I.back}</button>
       <div class="ttl"><h1>Rekap utang</h1></div></header>
@@ -1382,7 +1387,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="20";
+  const APP_VER="21";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
@@ -1537,11 +1542,12 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       ${fr.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">${q?"Cocok di Daftar teman":"Pilih dari Daftar teman"}</b><div class="namechips">${fr.slice(0,40).map(f=>`<button type="button" class="pick" data-act="g-pick" data-key="${esc(f.key)}" aria-label="Tambah ${esc(f.name)}">${I.plus}${esc(f.name)}${f.me?" (kamu)":""}${f.phone?`<span style="color:var(--teal);display:flex" title="Punya nomor WhatsApp">${I.chat}</span>`:""}</button>`).join("")}</div>${fr.length>40?`<p class="small">Ketik nama untuk mencari ${fr.length-40} teman lainnya.</p>`:""}</div>`
       :q?`<p class="small">"${esc(q)}" belum ada di Daftar teman. Tekan Tambah untuk menambahkannya sebagai teman baru.</p>`:""}`;
   }
+  function rememberFriend(n){const k=ckey(n);if(!k||isMe(n))return;const c=S.contacts[k];if(!c||c.hidden){S.contacts[k]=c&&c.phone?{name:c.name||n,phone:c.phone}:{name:n};saveContacts();}}
   function gRefresh(){const x=$("gDyn");if(x)x.innerHTML=gDynHtml();}
   function gAdd(name,phone){
     const d=S.sheet.draft;const v=String(name||"").trim();if(!v)return false;
     if(d.members.some(m=>ckey(m)===ckey(v))){toast("Nama itu sudah ada");return false;}
-    const fresh=!phone&&isNewName(v);d.members.push(v);if(phone)setPhone(v,phone);
+    const fresh=!phone&&isNewName(v);d.members.push(v);if(phone)setPhone(v,phone);else rememberFriend(v);
     if(fresh&&!(S.sheet.newQ||[]).some(x=>ckey(x)===ckey(v))){S.sheet.newQ=(S.sheet.newQ||[]).concat(v);S.sheet.npType=false;}
     return true;
   }
@@ -1761,7 +1767,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   document.addEventListener("submit",e=>{
     const f=e.target.dataset.form;if(!f)return;e.preventDefault();const b=cur();
     if(f==="add-person"){const inp=$("pName");const v=inp.value.trim();if(!v)return;const fresh=isNewName(v,b.id);
-      if(addPerson(b,v)){saveBill(b);render();inp.value="";if(fresh&&!S.sheet.newQ.some(x=>ckey(x)===ckey(v))){S.sheet.newQ.push(v);S.sheet.npType=false;}}else toast("Nama itu sudah ada");sheetAddPerson();}
+      if(addPerson(b,v)){saveBill(b);rememberFriend(v);render();inp.value="";if(fresh&&!S.sheet.newQ.some(x=>ckey(x)===ckey(v))){S.sheet.newQ.push(v);S.sheet.npType=false;}}else toast("Nama itu sudah ada");sheetAddPerson();}
     if(f==="friend-save"){
       const key=e.target.dataset.key;const name=$("fName").value.trim();const raw=$("fPhone").value.trim();const ph=raw?normPhone(raw):null;
       if(!name){toast("Isi namanya dulu");$("fName").focus();return;}
@@ -1928,7 +1934,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(draw){ctx.fillStyle=P.bg;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);}
     // header
     const hh=196;if(draw){ctx.fillStyle=P.dark;rr(ctx,pad,y,inner,hh,26);ctx.fill();}
-    T("REKAP UTANG",pad+24,y+40,`700 14px ${F}`,"#b5bec7");
+    T(D.single?"TAGIHAN":"REKAP UTANG",pad+24,y+40,`700 14px ${F}`,"#b5bec7");
     if(draw){ctx.fillStyle=D.color;ctx.beginPath();ctx.arc(pad+44,y+80,20,0,Math.PI*2);ctx.fill();}
     T(ini(D.name),pad+44,y+87,`800 17px ${F}`,"#ffffff","center");
     ctx.font=`700 21px ${F}`;T(wrapText(ctx,D.name,inner-100)[0],pad+76,y+88,`700 21px ${F}`,"#ffffff");
@@ -1972,6 +1978,11 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     y+=14;T("Total utang",pad+4,y+26,`800 22px ${F}`,P.ink);T(fmt(D.total),pad+inner-4,y+26,`800 22px ${F}`,P.ink,"right");y+=44;
     T("Dibuat dengan Split Bill Struk",pad+4,y+16,`500 13px ${F}`,P.muted);y+=16;
     return y+pad;
+  }
+  async function renderImg(fn,W){
+    const sc=2;const probe=document.createElement("canvas");probe.width=1;const H=fn(probe.getContext("2d"));
+    const cv=document.createElement("canvas");cv.width=W*sc;cv.height=Math.ceil(H*sc);const ctx=cv.getContext("2d");ctx.scale(sc,sc);fn(ctx);
+    return await new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error("x")),"image/png"));
   }
   async function makeImage(){
     try{await Promise.all([document.fonts.load('800 22px "Plus Jakarta Sans"'),document.fonts.load('500 16px "Plus Jakarta Sans"'),document.fonts.load('600 15px "Plus Jakarta Sans"'),document.fonts.load('700 14px "Plus Jakarta Sans"')]);await document.fonts.ready;}catch(e){}
