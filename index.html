@@ -701,7 +701,18 @@ label.iconbtn{position:relative;cursor:pointer;color:var(--ink)}
       ${open.length?`<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn yellow sm" href="${esc(waHref(rekapMsg(o)))}" target="_blank" rel="noopener">${I.chat}Tagih semua</a><button type="button" class="btn sm" style="background:var(--dark-2);border-color:var(--dark-2);color:#fff" data-act="settle-all" data-name="${esc(name)}">Lunas semua</button></div>`:""}
     </section>
     ${open.length?`<section class="sec" style="margin-top:18px;gap:10px"><div class="sec-h"><h3>Belum dibayar</h3></div>${open.map(billCard).join("")}</section>`:""}
-    ${done.length?`<section class="sec" style="gap:10px"><div class="sec-h"><h3>Sudah lunas</h3></div>${done.map(billCard).join("")}</section>`:""}`;
+    ${done.length?`<section class="sec" style="gap:10px"><div class="sec-h"><h3>Sudah lunas</h3></div>${done.map(billCard).join("")}</section>`:""}
+    <div class="acts2">
+      <button type="button" class="btn dark big" data-act="ok-home">OK, kembali ke Beranda</button>
+      ${open.length?`<button type="button" class="btn teal big" data-act="share-img">${I.share}Bagikan gambar ke ${esc(name)}</button>
+      <div class="row"><button type="button" class="btn" data-act="copy-text">Salin teks</button><button type="button" class="btn" data-act="save-img">Simpan gambar</button></div>`:""}
+    </div>`;
+  }
+  function debtData(){
+    const rows=personBills(S.debtSlug);if(!rows.length)return null;
+    const name=rows[0].p.name.trim();const open=rows.filter(r=>!r.paid&&r.d.due>0);
+    const i=owedSummary().findIndex(o=>slugOf(o.name)===S.debtSlug);
+    return {name,open,total:open.reduce((a,r)=>a+r.d.due,0),color:COLORS[(i<0?0:i)%COLORS.length]};
   }
   function photoBtn(b){
     return b.hasPhoto?`<button type="button" class="iconbtn" data-act="photo" data-id="${b.id}" aria-label="Lihat foto struk">${I.img}</button>`
@@ -833,7 +844,7 @@ label.iconbtn{position:relative;cursor:pointer;color:var(--ink)}
   function render(){
     const v={home:vHome,history:vHistory,friends:vFriends,items:vItems,summary:vSummary,debt:vDebt,event:vEvent}[S.view]||vHome;
     $("app").innerHTML=v();
-    if((S.view==="summary"&&cur()&&cur().people.length)||(S.view==="event"&&evOf(S.eventId)))setTimeout(prepareShot,30);
+    if((S.view==="summary"&&cur()&&cur().people.length)||(S.view==="event"&&evOf(S.eventId))||(S.view==="debt"&&debtData()&&debtData().open.length))setTimeout(prepareShot,30);
   }
   /* navigation: each screen (and an open sheet) is a #hash entry, so the phone's back button steps back inside the app */
   const SH="-lembar";const stk=[];let replacing=false,jumpTo=null;
@@ -1311,6 +1322,9 @@ label.iconbtn{position:relative;cursor:pointer;color:var(--ink)}
 
   /* ---------- copy & image ---------- */
   function copyText(){
+    if(S.view==="debt"){const D=debtData();if(!D||!D.open.length)return;
+      const o={name:D.name,total:D.total,list:D.open.map(r=>({b:r.b,p:r.p,due:r.d.due}))};
+      navigator.clipboard.writeText(rekapMsg(o)).then(()=>toast("Rekap utang disalin"),()=>toast("Tidak bisa menyalin otomatis di sini"));return;}
     if(S.view==="event"){const ev=evOf(S.eventId),E=evCompute(ev);
       const L=[`Rekap ${ev.name} (${E.bills.length} struk)`,""];
       E.people.forEach(x=>L.push(`${x.name}: ${fmt(x.open>0?x.open:x.due)}${x.open<=0?" (lunas)":x.open!==x.due?` (sisa dari ${fmt(x.due)})`:""}`));
@@ -1439,10 +1453,64 @@ label.iconbtn{position:relative;cursor:pointer;color:var(--ink)}
     T("Dibuat dengan Split Bill Struk",pad+4,y+16,`500 13px ${F}`,P.muted);y+=16;
     return y+pad;
   }
+  function drawDebt(ctx,D,W){
+    const P={bg:"#f3f4f1",paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",yellow:"#ffd23f",dark:"#15191e"};
+    const F='"Plus Jakarta Sans",system-ui,sans-serif';
+    const draw=ctx.canvas.width>1;const pad=32,inner=W-pad*2;let y=pad;
+    const T=(t,x,yy,font,color,align)=>{ctx.font=font;if(draw){ctx.fillStyle=color;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";ctx.fillText(t,x,yy);}};
+    if(draw){ctx.fillStyle=P.bg;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);}
+    // header
+    const hh=196;if(draw){ctx.fillStyle=P.dark;rr(ctx,pad,y,inner,hh,26);ctx.fill();}
+    T("REKAP UTANG",pad+24,y+40,`700 14px ${F}`,"#b5bec7");
+    if(draw){ctx.fillStyle=D.color;ctx.beginPath();ctx.arc(pad+44,y+80,20,0,Math.PI*2);ctx.fill();}
+    T(ini(D.name),pad+44,y+87,`800 17px ${F}`,"#ffffff","center");
+    ctx.font=`700 21px ${F}`;T(wrapText(ctx,D.name,inner-100)[0],pad+76,y+88,`700 21px ${F}`,"#ffffff");
+    T(fmt(D.total),pad+24,y+148,`800 44px ${F}`,"#ffffff");
+    T(`Belum dibayar dari ${D.open.length} tagihan`,pad+24,y+178,`600 15px ${F}`,P.yellow);
+    y+=hh+16;
+    // one card per bill
+    D.open.forEach(r=>{
+      const x0=pad+20,x1=pad+inner-20,d=r.d;const other=r.payer&&!isMe(r.payer.name)&&r.payer.id!==r.p.id;
+      const sub=new Date(r.b.createdAt).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+(other?` · bayar ke ${r.payer.name}`:"");
+      const rows=d.lines.map(l=>({t:l.name,v:fmtN(l.v)}));
+      if(Math.round(d.charge))rows.push({t:d.charge<0?"Porsi diskon":"Porsi pajak/biaya",v:fmtN(d.charge)});
+      if(d.due!==d.total)rows.push({t:"Pembulatan",v:(d.due-d.total>0?"+":"")+fmtN(d.due-d.total)});
+      const wr=rows.map(x=>{ctx.font=`600 15px ${F}`;const vw=ctx.measureText(x.v).width;ctx.font=`500 16px ${F}`;return {v:x.v,l:wrapText(ctx,x.t,x1-x0-vw-16)};});
+      ctx.font=`800 19px ${F}`;const tl=wrapText(ctx,r.b.title,x1-x0);ctx.font=`500 14px ${F}`;const sl=wrapText(ctx,sub,x1-x0);
+      const h=20+tl.length*25+sl.length*20+14+wr.reduce((a,x)=>a+x.l.length*22+6,0)+12+34+14;
+      if(draw){ctx.fillStyle=P.paper;rr(ctx,pad,y,inner,h,20);ctx.fill();ctx.strokeStyle=P.line;ctx.lineWidth=1.5;ctx.stroke();}
+      let yy=y+20;
+      tl.forEach(t=>{T(t,x0,yy+19,`800 19px ${F}`,P.ink);yy+=25;});
+      sl.forEach(t=>{T(t,x0,yy+15,`500 14px ${F}`,P.muted);yy+=20;});
+      if(draw){ctx.strokeStyle=P.line;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x0,yy+8);ctx.lineTo(x1,yy+8);ctx.stroke();ctx.setLineDash([]);}
+      yy+=14;
+      wr.forEach(x=>{T(x.v,x1,yy+16,`600 15px ${F}`,P.muted,"right");x.l.forEach((t,k)=>T(t,x0,yy+16+k*22,`500 16px ${F}`,P.muted));yy+=x.l.length*22+6;});
+      if(draw){ctx.strokeStyle=P.line;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,yy+6);ctx.lineTo(x1,yy+6);ctx.stroke();}
+      yy+=12;T("Total",x0,yy+22,`800 18px ${F}`,P.ink);T(fmt(d.due),x1,yy+22,`800 18px ${F}`,P.ink,"right");
+      y+=h+12;
+    });
+    // where to pay
+    const usesDefault=D.open.some(r=>!(r.payer&&!isMe(r.payer.name)&&r.payer.id!==r.p.id));
+    const info=usesDefault?(S.settings.payInfo||""):"";
+    const others=[...new Set(D.open.filter(r=>r.payer&&!isMe(r.payer.name)&&r.payer.id!==r.p.id).map(r=>r.payer.name))];
+    if(info||others.length){
+      ctx.font=`600 16px ${F}`;const lines=[];
+      String(info).split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(t=>wrapText(ctx,t,inner-36).forEach(l=>lines.push(l)));
+      if(others.length)wrapText(ctx,`Tagihan yang ditalangi ${others.join(", ")} dibayar ke yang menalangi.`,inner-36).forEach(l=>lines.push(l));
+      const ph=40+lines.length*23+14;if(draw){ctx.fillStyle="#fff3c4";rr(ctx,pad,y,inner,ph,18);ctx.fill();}
+      let py=y+20;T("BAYAR KE",pad+18,py+12,`700 13px ${F}`,"#6e4b00");py+=20;
+      lines.forEach(l=>{T(l,pad+18,py+17,`600 16px ${F}`,"#4d3500");py+=23;});y+=ph+12;
+    }
+    y+=4;if(draw){ctx.strokeStyle=P.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,y+8);ctx.lineTo(pad+inner,y+8);ctx.stroke();}
+    y+=14;T("Total utang",pad+4,y+26,`800 22px ${F}`,P.ink);T(fmt(D.total),pad+inner-4,y+26,`800 22px ${F}`,P.ink,"right");y+=44;
+    T("Dibuat dengan Split Bill Struk",pad+4,y+16,`500 13px ${F}`,P.muted);y+=16;
+    return y+pad;
+  }
   async function makeImage(){
     try{await Promise.all([document.fonts.load('800 22px "Plus Jakarta Sans"'),document.fonts.load('500 16px "Plus Jakarta Sans"'),document.fonts.load('600 15px "Plus Jakarta Sans"'),document.fonts.load('700 14px "Plus Jakarta Sans"')]);await document.fonts.ready;}catch(e){}
     const W=560,sc=2;let fn;
     if(S.view==="event"){const ev=evOf(S.eventId),E=evCompute(ev);fn=ctx=>drawEvent(ctx,ev,E,W);}
+    else if(S.view==="debt"){const D=debtData();fn=ctx=>drawDebt(ctx,D,W);}
     else{const b=cur(),C=compute(b);fn=ctx=>drawBill(ctx,b,C,W);}
     const probe=document.createElement("canvas");probe.width=1;const H=fn(probe.getContext("2d"));
     const cv=document.createElement("canvas");cv.width=W*sc;cv.height=Math.ceil(H*sc);const ctx=cv.getContext("2d");ctx.scale(sc,sc);fn(ctx);
@@ -1452,9 +1520,10 @@ label.iconbtn{position:relative;cursor:pointer;color:var(--ink)}
   const shotC={key:null,blob:null,url:null,p:null};
   const shotKey=()=>{
     if(S.view==="event"){const ev=evOf(S.eventId);return ev?"ev:"+ev.id+":"+ev.name+":"+evBills(ev.id).map(b=>b.id+b.updatedAt).join(","):null;}
+    if(S.view==="debt"){const D=debtData();return D&&D.open.length?"debt:"+S.debtSlug+":"+D.open.map(r=>r.b.id+r.b.updatedAt).join(","):null;}
     const b=cur();return b?b.id+":"+b.updatedAt:null;};
   const shotReady=()=>shotC.blob&&shotC.key===shotKey();
-  const shotName=()=>(S.view==="event"&&evOf(S.eventId)?"rekap-"+evOf(S.eventId).name:"tagihan-"+((cur()&&cur().title)||"split-bill")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+".png";
+  const shotName=()=>(S.view==="debt"&&debtData()?"utang-"+debtData().name:S.view==="event"&&evOf(S.eventId)?"rekap-"+evOf(S.eventId).name:"tagihan-"+((cur()&&cur().title)||"split-bill")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+".png";
   function prepareShot(){
     const k=shotKey();if(!k)return Promise.resolve(null);
     if(shotC.key===k&&shotC.blob)return Promise.resolve(shotC);
