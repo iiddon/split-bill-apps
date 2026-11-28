@@ -614,11 +614,17 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   const telBtns=(id,pickAct)=>`<div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="${id}">${I.copy||""}Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="${pickAct}">Pilih dari kontak HP</button>`:""}</div>`;
   // Android's picker can hand back numbers with spaces, dashes or invisible direction marks; read every field defensively
   const telText=t=>typeof t==="string"?t:(t&&(t.number||t.value||t.tel))||String(t||"");
+  // On some Android phones (system contact picker, Android 14+) Chrome hands back nothing, or never answers,
+  // when asked for a single contact. Ask for "multiple" and take the first, and give up politely if no answer comes.
   async function pickRaw(){
-    let r;
-    try{r=await navigator.contacts.select(["name","tel"],{multiple:false});}
-    catch(e){toast("Daftar kontak tidak bisa dibuka ("+(e&&e.name||"error")+")");return null;}
-    const c=Array.isArray(r)?r[0]:r;if(!c){toast("Tidak ada kontak yang dipilih");return null;}
+    let r,done=false,watch=null;
+    const fail=()=>toast("Kontak tidak terkirim dari HP. Salin nomornya, lalu pakai Tempel nomor.");
+    const onVis=()=>{if(document.visibilityState==="visible"&&!done){clearTimeout(watch);watch=setTimeout(()=>{if(!done)fail();},2500);}};
+    document.addEventListener("visibilitychange",onVis);
+    try{r=await navigator.contacts.select(["name","tel"],{multiple:true});}
+    catch(e){done=true;toast("Daftar kontak tidak bisa dibuka ("+(e&&e.name||"error")+")");return null;}
+    finally{done=true;clearTimeout(watch);document.removeEventListener("visibilitychange",onVis);}
+    const c=Array.isArray(r)?r[0]:r;if(!c){fail();return null;}
     const tels=[].concat(c.tel||[]).map(telText);const tel=tels.map(normPhone).find(Boolean);
     const name=String([].concat(c.name||[])[0]||"").trim();
     if(!tel){toast(tels.length?`Nomor ${tels[0]} tidak dikenali`:"Kontak itu tidak punya nomor HP");return null;}
@@ -1235,6 +1241,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
+  const APP_VER="13";
   function sheetSettings(){S.sheet={type:"settings",draft:Object.assign({},S.settings)};renderSettingsSheet();}
   function renderSettingsSheet(){
     const d=S.sheet.draft;
@@ -1256,7 +1263,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <p class="small">${S.remote==="cloud"?"Data tersimpan di akunmu. Cadangan berguna untuk dipindah ke web app.":"Data hanya tersimpan di HP ini. Unduh cadangan secara berkala supaya tidak hilang."}</p>
         <label class="chk"><input type="checkbox" id="bkPhotos"> Sertakan foto struk (file jadi lebih besar)</label>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="backup-dl">Unduh cadangan</button><label class="btn sm">Pulihkan dari file<input type="file" accept="application/json,.json" data-restore="1"></label></div></div>
-      <button type="button" class="btn teal big" data-act="settings-save">Simpan</button>`);
+      <button type="button" class="btn teal big" data-act="settings-save">Simpan</button>
+      <p class="small" style="text-align:center;margin-top:-6px">Split Bill versi ${APP_VER}</p>`);
   }
   function sheetEventPick(){
     const b=cur();S.sheet={type:"eventPick"};
