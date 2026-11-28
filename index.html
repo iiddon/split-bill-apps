@@ -143,6 +143,19 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .bar .bl span{font-size:12px;color:#b5bec7;font-weight:600}
 .bar .bl b{font-size:20px;color:#fff;font-weight:800}
 .bar .btn{border-radius:15px;font-weight:800;font-size:15px}
+.ovl[hidden]{display:none}
+.ovl{position:fixed;inset:0;z-index:300;background:rgba(21,25,30,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .15s}
+.ovl .pan{width:100%;max-width:520px;max-height:92dvh;background:#fff;border-radius:26px 26px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.ovl .ph{display:flex;align-items:center;gap:10px}.ovl .ph h2{flex:1;font-size:19px;font-weight:800;margin:0}
+.ovl .cl{flex:1;overflow:auto;border:1px solid #eceee9;border-radius:16px;min-height:120px}
+.ovl .ci{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:58px;border:0;border-bottom:1px solid #eceee9;background:#fff;text-align:left;font:inherit;color:var(--ink)}
+.ovl .ci:last-child{border-bottom:0}.ovl .ci .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ovl .ci b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ovl .ci span{font-size:12px;color:var(--muted)}
+.ovl .ci input{width:22px;height:22px;accent-color:var(--teal);margin:0;flex:none}
+.ovl .perm li{display:flex;gap:10px;font-size:13px;color:#2b3138}.ovl .perm li::before{content:"✓";color:var(--teal);font-weight:800}
+.apsug{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:-4px}
+.apsug button{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:54px;border:0;border-bottom:1px solid #eceee9;background:#fff;text-align:left;font:inherit;color:var(--ink)}
+.apsug button:last-child{border-bottom:0}.apsug .mid{flex:1;min-width:0;display:flex;flex-direction:column}.apsug b{font-size:14.5px}.apsug span{font-size:12px;color:var(--muted)}
+.wab{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--teal-ink);background:var(--teal-soft);padding:4px 8px;border-radius:8px;flex:none}
 .scan2{display:flex;gap:10px}.scan2 .btn{flex:1}
 .scanbox{margin:16px 18px 0;background:var(--paper);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center;color:var(--muted);font-size:14px}
 /* summary */
@@ -602,6 +615,72 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(billList().some(b=>b.id!==exceptBill&&b.people.some(p=>ckey(p.name)===k)))return false;
     return !S.groups.some(g=>g.members.some(n=>ckey(n)===k));
   }
+  /* ---------- Android app (APK): native helpers ---------- */
+  const CAP=window.Capacitor;
+  const SB=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.Plugins&&CAP.Plugins.SplitBill)||null;
+  const blobB64=bl=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=no;r.readAsDataURL(bl);});
+  let waList=null;
+  function ovl(html){let o=$("ovl");if(!o){o=document.createElement("div");o.id="ovl";o.className="ovl";document.body.appendChild(o);}o.innerHTML=`<div class="pan" role="dialog" aria-modal="true">${html}</div>`;o.hidden=false;return o;}
+  function ovlClose(){const o=$("ovl");if(o){o.hidden=true;o.innerHTML="";}}
+  function permAsk(){
+    return new Promise(res=>{
+      const o=ovl(`<span style="width:60px;height:60px;border-radius:18px;background:var(--teal-soft);color:var(--teal-ink);display:flex;align-items:center;justify-content:center">${I.users}</span>
+        <h2 style="font-size:21px;font-weight:800;line-height:1.25;margin:0">Ambil nomor teman dari kontak WhatsApp</h2>
+        <p class="small" style="font-size:14px;line-height:1.55">Split Bill akan membaca kontak di HP yang punya WhatsApp, supaya nama dan nomor teman bisa langsung disarankan.</p>
+        <ul class="perm" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px"><li>Hanya nama dan nomor yang dibaca.</li><li>Disimpan di HP ini saja, tidak dikirim ke server.</li><li>Bisa dicabut kapan saja di Pengaturan Android.</li></ul>
+        <button type="button" class="btn teal big" id="pmYes">Izinkan akses kontak</button><button type="button" class="btn ghost" id="pmNo">Nanti saja, ketik manual</button>`);
+      $("pmYes").onclick=()=>{ovlClose();res(true);};$("pmNo").onclick=()=>{ovlClose();res(false);};
+    });
+  }
+  async function waContacts(ask){
+    if(!SB)return [];if(waList)return waList;
+    let st=await SB.checkPermissions().catch(()=>({}));
+    if(st.contacts!=="granted"){
+      if(!ask)return [];if(!(await permAsk()))return [];
+      st=await SB.requestPermissions({permissions:["contacts"]}).catch(()=>({}));
+      if(st.contacts!=="granted"){toast("Akses kontak ditolak. Bisa diizinkan di Pengaturan Android › Aplikasi › Split Bill.");return [];}
+    }
+    const r=await SB.getWhatsAppContacts().catch(e=>{toast("Kontak tidak bisa dibaca ("+(e&&e.message||"error")+")");return null;});
+    const seen=new Set();
+    waList=((r&&r.contacts)||[]).map(c=>({name:String(c.name||"").trim(),phone:normPhone(c.phone),wa:!!c.wa})).filter(c=>c.name&&c.phone&&!seen.has(c.phone)&&seen.add(c.phone));
+    waList.src=r&&r.source;return waList;
+  }
+  // in-app contact list (single pick returns {name,tel}; multi returns an array)
+  function contactSheet(multi){
+    return new Promise(async res=>{
+      const list=await waContacts(true);
+      if(!list.length){if(waList)toast("Belum ada kontak WhatsApp yang terbaca");res(multi?[]:null);return;}
+      const known=new Set(friendDir().map(f=>f.phone).filter(Boolean));
+      const items=multi?list.filter(c=>!known.has(c.phone)):list;const sel=new Set();
+      const src=list.src==="phone"?"kontak HP":"kontak WhatsApp";
+      ovl(`<div class="ph"><h2>${multi?"Impor dari "+src:"Pilih dari "+src}</h2><button type="button" class="iconbtn" id="cpX" aria-label="Tutup">${I.x}</button></div>
+        <span class="small" style="margin-top:-8px">${items.length} kontak${multi&&items.length<list.length?" · yang sudah ada di Daftar teman tidak ditampilkan":""}</span>
+        <label class="csearch">${I.search}<input id="cpQ" type="search" placeholder="Cari kontak" aria-label="Cari kontak" autocomplete="off"></label>
+        <div class="cl" id="cpL"></div>
+        ${multi?`<button type="button" class="btn teal big" id="cpOk">Pilih kontak dulu</button>`:""}`);
+      const draw=()=>{const q=($("cpQ").value||"").trim().toLowerCase();const qd=q.replace(/\D/g,"");
+        const m=items.filter(c=>!q||c.name.toLowerCase().includes(q)||(qd.length>=3&&c.phone.includes(qd.replace(/^0/,"")))).slice(0,250);
+        $("cpL").innerHTML=m.length?m.map(c=>`<${multi?"label":"button type=\"button\""} class="ci" data-ph="${c.phone}">${multi?`<input type="checkbox" ${sel.has(c.phone)?"checked":""}>`:""}<span class="av l" style="--c:${COLORS[Math.abs([...c.phone].reduce((a,x)=>a+x.charCodeAt(0),0))%COLORS.length]}">${esc(ini(c.name))}</span><span class="mid"><b>${esc(c.name)}</b><span>${esc(fmtPhone(c.phone))}</span></span>${c.wa?`<span class="wab">${I.chat}WA</span>`:""}</${multi?"label":"button"}>`).join(""):`<p class="small" style="padding:16px;text-align:center">Tidak ada kontak yang cocok.</p>`;};
+      const upd=()=>{const b=$("cpOk");if(b)b.textContent=sel.size?`Tambahkan ${sel.size} teman`:"Pilih kontak dulu";};
+      draw();
+      $("cpQ").oninput=draw;$("cpX").onclick=()=>{ovlClose();res(multi?[]:null);};
+      $("cpL").onclick=e=>{const it=e.target.closest(".ci");if(!it)return;const c=items.find(x=>x.phone===it.dataset.ph);if(!c)return;
+        if(!multi){ovlClose();res({name:c.name,tel:c.phone});return;}
+        if(e.target.tagName!=="INPUT")return;if(e.target.checked)sel.add(c.phone);else sel.delete(c.phone);upd();};
+      if(multi)$("cpOk").onclick=()=>{if(!sel.size){toast("Centang kontak yang mau ditambahkan");return;}ovlClose();res(items.filter(c=>sel.has(c.phone)));};
+    });
+  }
+  async function nativeShare(text,phone,withImage){
+    try{const b64=withImage&&shotReady()?await blobB64(shotC.blob):"";
+      await SB.shareWhatsApp({base64:b64,filename:shotName(),text:text||"",phone:phone||""});}
+    catch(e){toast("WhatsApp tidak bisa dibuka ("+(e&&e.message||"error")+")");}
+  }
+  // in the app every wa.me link (Tagih, Tagih semua, Simpan & kirim) goes straight to WhatsApp, with the bill picture when one is ready
+  if(SB)document.addEventListener("click",e=>{
+    const a=e.target.closest('a[href^="https://wa.me/"]');if(!a||e.defaultPrevented)return;
+    const u=new URL(a.href);const ph=u.pathname.replace(/\D/g,"");if(a.id==="phGo"&&!normPhone(($("phInp")||{}).value))return;
+    e.preventDefault();nativeShare(u.searchParams.get("text")||"",ph,!!ph);
+  });
   async function readTel(){
     try{const t=await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
       toast(t&&t.trim()?"Yang disalin bukan nomor HP. Salin nomornya dari profil WhatsApp dulu.":"Belum ada nomor yang disalin. Salin nomornya dari profil WhatsApp dulu.");return null;}
@@ -612,12 +691,13 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(ph){el.value=fmtPhone(ph);el.dispatchEvent(new Event("input",{bubbles:true}));toast("Nomor ditempel");}
     else if(ph===undefined)el.focus();
   }
-  const telBtns=(id,pickAct)=>`<div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="${id}">${I.copy||""}Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="${pickAct}">Pilih dari kontak HP</button>`:""}</div>`;
+  const telBtns=(id,pickAct)=>`<div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="${id}">${I.copy||""}Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="${pickAct}">${SB?"Pilih dari kontak WA":"Pilih dari kontak HP"}</button>`:""}</div>`;
   // Android's picker can hand back numbers with spaces, dashes or invisible direction marks; read every field defensively
   const telText=t=>typeof t==="string"?t:(t&&(t.number||t.value||t.tel))||String(t||"");
   // On some Android phones (system contact picker, Android 14+) Chrome hands back nothing, or never answers,
   // when asked for a single contact. Ask for "multiple" and take the first, and give up politely if no answer comes.
   async function pickRaw(){
+    if(SB)return contactSheet(false);
     let r,done=false,watch=null;
     const fail=()=>toast("Kontak tidak terkirim dari HP. Salin nomornya, lalu pakai Tempel nomor.");
     const onVis=()=>{if(document.visibilityState==="visible"&&!done){clearTimeout(watch);watch=setTimeout(()=>{if(!done)fail();},2500);}};
@@ -830,7 +910,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     <section class="sec cgrid" style="margin-top:6px">
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
         ${all.length>1?`<label class="csearch">${I.search||""}<input id="cQ" type="search" placeholder="Cari nama atau nomor" aria-label="Cari teman" autocomplete="off" enterkeyhint="search" value="${esc(S.cQ||"")}"></label>`:""}
-        <div class="ctools"><button type="button" class="btn yellow" data-act="friend-new">${I.plus}Tambah teman</button>${canPick()?`<button type="button" class="btn" data-act="friend-import">Dari kontak HP</button>`:""}</div>
+        <div class="ctools"><button type="button" class="btn yellow" data-act="friend-new">${I.plus}Tambah teman</button>${canPick()?`<button type="button" class="btn" data-act="friend-import">${SB?"Dari kontak WhatsApp":"Dari kontak HP"}</button>`:""}</div>
         ${none&&all.length?`<div class="chips2" role="group" aria-label="Saring"><button type="button" data-act="c-filter" data-f="" aria-pressed="${!flt}">Semua</button><button type="button" data-act="c-filter" data-f="none" aria-pressed="${flt}">Belum ada nomor · ${none}</button></div>`:""}
         ${list.length?`<div class="clist" id="cList">${list.map(row).join("")}</div><p class="small" id="cEmpty" hidden>Tidak ada teman dengan nama itu.</p>`:`<div class="empty">Teman yang ikut tagihan otomatis masuk ke sini. Kamu juga bisa menambah teman dan nomor WhatsApp-nya dulu.<button type="button" class="btn sm teal" data-act="friend-new">${I.plus}Tambah teman</button></div>`}
         <p class="note">Semua orang yang pernah ikut tagihan otomatis masuk ke daftar ini.</p>
@@ -1147,11 +1227,18 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   });
 
   /* people */
+  function apSuggest(){
+    const box=$("apSug");if(!box)return;const q=(($("pName")||{}).value||"").trim().toLowerCase();
+    if(!SB||!waList||!q){box.hidden=true;box.innerHTML="";return;}
+    const b=cur();const inBill=new Set(b.people.map(p=>ckey(p.name)));
+    const m=waList.filter(c=>c.name.toLowerCase().includes(q)&&!inBill.has(ckey(c.name))).sort((a,c)=>(c.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,3);
+    box.hidden=!m.length;box.innerHTML=m.map(c=>`<button type="button" data-act="ap-sug" data-ph="${c.phone}"><span class="av" style="--c:${COLORS[Math.abs([...c.phone].reduce((a,x)=>a+x.charCodeAt(0),0))%COLORS.length]}">${esc(ini(c.name))}</span><span class="mid"><b>${esc(c.name)}</b><span>${esc(fmtPhone(c.phone))}</span></span>${c.wa?`<span class="wab">${I.chat}WA</span>`:""}</button>`).join("");
+  }
   function newfHtml(){
     const q=(S.sheet&&S.sheet.newQ)||[];const n=q[0];if(!n)return "";
     return `<div class="newf"><div class="nh"><span class="av l" style="--c:${(cur().people.find(p=>ckey(p.name)===ckey(n))||{}).color||COLORS[0]}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya? Salin nomornya dari profil WhatsApp, lalu ketuk Tempel nomor.</span></div></div>
       ${S.sheet.npType?`<div class="frow"><label class="lbl">Nomor WhatsApp<input class="inp" id="npTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="mis. 0812 3456 7890"></label><button type="button" class="btn teal" data-act="np-save">Simpan</button></div><div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="npTel">Tempel nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`
-      :`<div class="na"><button type="button" class="btn sm teal" data-act="np-paste">Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="np-pick">Dari kontak HP</button>`:""}<button type="button" class="btn sm" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
+      :`<div class="na"><button type="button" class="btn sm teal" data-act="np-paste">Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="np-pick">${SB?"Dari kontak WA":"Dari kontak HP"}</button>`:""}<button type="button" class="btn sm" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
   }
   function npDone(ph){
     const n=S.sheet.newQ.shift();
@@ -1169,14 +1256,15 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const b=cur();
     // already open: refresh only the lists, so the name field keeps focus and the keyboard stays put
     if(S.sheet&&S.sheet.type==="addPerson"&&$("apDyn")){$("apDyn").innerHTML=apDynHtml(b);return;}
-    S.sheet={type:"addPerson",newQ:[]};
+    S.sheet={type:"addPerson",newQ:[]};if(SB&&!waList)waContacts(false).then(apSuggest);
     openSheet(`${grab}<div class="sh"><h2>Siapa saja yang ikut?</h2></div>
       <form class="frow" data-form="add-person"><label class="lbl">Nama<input class="inp" id="pName" placeholder="mis. Rina" autocomplete="off" enterkeyhint="done"></label><button class="btn teal" type="submit">Tambah</button></form>
-      ${canPick()?`<button type="button" class="btn sm" data-act="ap-pick" style="align-self:flex-start;margin-top:-6px">Pilih dari kontak HP</button>`:""}
+      <div id="apSug" class="apsug" hidden></div>
+      ${canPick()?`<button type="button" class="btn sm" data-act="ap-pick" style="align-self:flex-start;margin-top:-6px">${SB?"Pilih dari kontak WA":"Pilih dari kontak HP"}</button>`:""}
       <div id="apDyn" style="display:flex;flex-direction:column;gap:18px">${apDynHtml(b)}</div>`);
     setTimeout(()=>{const f=$("pName");f&&f.focus();},60);
   }
-  const canPick=()=>!!(navigator.contacts&&navigator.contacts.select);
+  const canPick=()=>!!SB||!!(navigator.contacts&&navigator.contacts.select);
   async function pickContact(inputId,nameId){
     try{const c=await pickRaw();if(!c)return;const tel=c.tel;if(!$(inputId))return;
       $(inputId).value=fmtPhone(tel);$(inputId).dispatchEvent(new Event("input",{bubbles:true}));toast(`Nomor diambil: ${fmtPhone(tel)}`);
@@ -1201,6 +1289,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="phInp")updPhGo();});
   $("app").addEventListener("input",e=>{if(e.target.id==="cQ")filterContacts();});
+  $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="pName")apSuggest();});
   document.addEventListener("click",e=>{
     const go=e.target.closest("#phGo");if(!go)return;
     const ph=normPhone($("phInp").value);
@@ -1242,7 +1331,16 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="15";
+  const APP_VER="16";
+  async function apkCheck(){
+    try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
+      box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
+      const r=await fetch("https://api.github.com/repos/iiddon/split-bill-android/releases/latest",{cache:"no-store"});if(!r.ok)return;const rel=await r.json();
+      const latest=String(rel.tag_name||"").replace(/^apk-?v?/i,"");const apk=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name));
+      const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;};
+      if(apk&&latest&&newer(latest,String(info.versionName||"0"))&&$("apkBox"))$("apkBox").insertAdjacentHTML("beforeend",`<div style="background:var(--yellow-soft);color:var(--yellow-ink);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px"><b>APK ${esc(latest)} tersedia</b><span>Perlu dipasang ulang karena ada perubahan bagian Android. Data kamu tetap aman.</span><a class="btn sm" style="align-self:flex-start;background:var(--dark);color:#fff" href="${esc(apk.browser_download_url)}" target="_blank" rel="noopener">Unduh APK baru</a></div>`);
+    }catch(e){}
+  }
   function sheetSettings(){S.sheet={type:"settings",draft:Object.assign({},S.settings)};renderSettingsSheet();}
   function renderSettingsSheet(){
     const d=S.sheet.draft;
@@ -1265,7 +1363,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <label class="chk"><input type="checkbox" id="bkPhotos"> Sertakan foto struk (file jadi lebih besar)</label>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="backup-dl">Unduh cadangan</button><label class="btn sm">Pulihkan dari file<input type="file" accept="application/json,.json" data-restore="1"></label></div></div>
       <button type="button" class="btn teal big" data-act="settings-save">Simpan</button>
+      ${SB?`<div class="setbox" id="apkBox"><b>Aplikasi Android</b><p class="small" id="apkInfo">Tampilan &amp; fitur versi ${APP_VER} · update otomatis</p></div>`:""}
       <p class="small" style="text-align:center;margin-top:-6px">Split Bill versi ${APP_VER}</p>`);
+    if(SB)apkCheck();
   }
   function sheetEventPick(){
     const b=cur();S.sheet={type:"eventPick"};
@@ -1464,7 +1564,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "theme":el=>{applyTheme(el.dataset.k);document.querySelectorAll('.themes [data-act="theme"]').forEach(x=>x.setAttribute("aria-checked",String(x.dataset.k===el.dataset.k)));render();toast(`Tema ${THEMES[el.dataset.k].n}`);},
     "friend-open":el=>{const k=el.dataset.key;if(wideScreen()){S.cSel=k;render();}else sheetFriend(k);},
     "friend-new":()=>sheetFriend(null),
-    "friend-import":async()=>{const c=await pickRaw();if(!c)return;const name=c.name||fmtPhone(c.tel);const k=ckey(name);
+    "friend-import":async()=>{
+      if(SB){const arr=await contactSheet(true);if(!arr.length)return;arr.forEach(c=>{const k=ckey(c.name);S.contacts[k]={name:(S.contacts[k]||{}).name||c.name,phone:c.phone};});saveContacts();render();toast(`${arr.length} teman ditambahkan`);return;}
+      const c=await pickRaw();if(!c)return;const name=c.name||fmtPhone(c.tel);const k=ckey(name);
       const had=friendDir().some(x=>x.key===k);S.contacts[k]={name:(S.contacts[k]||{}).name||name,phone:c.tel};saveContacts();S.cSel=k;render();toast(had?`Nomor ${name} diperbarui`:`${name} ditambahkan`);},
     "f-pick":async el=>{const form=el.closest("form");const key=form?form.dataset.key:"";const c=await pickRaw();if(!c)return;
       if(key){const f=friendDir().find(x=>x.key===key);if(f){setPhone(f.name,c.tel);toast(`Nomor ${f.name} disimpan: ${fmtPhone(c.tel)}`);
@@ -1478,6 +1580,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       const ex=b.people.find(p=>ckey(p.name)===ckey(name));if(!ex)addPerson(b,name);saveBill(b);setPhone(ex?ex.name:name,c.tel);render();sheetAddPerson();toast(ex?`Nomor ${name} disimpan`:`${name} ditambahkan`);},
     "paste-tel":el=>pasteInto(el.dataset.target),
     "np-paste":async()=>{const ph=await readTel();if(ph)npDone(ph);else if(ph===undefined){S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);}},
+    "ap-sug":el=>{const c=(waList||[]).find(x=>x.phone===el.dataset.ph);if(!c)return;const b=cur();
+      if(!b.people.some(p=>ckey(p.name)===ckey(c.name)))addPerson(b,c.name);saveBill(b);setPhone(c.name,c.phone);$("pName").value="";render();sheetAddPerson();toast(`${c.name} ditambahkan`);},
     "np-pick":async()=>{const c=await pickRaw();if(c)npDone(c.tel);},
     "np-type":()=>{S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);},
     "np-save":()=>{const raw=$("npTel").value.trim();const ph=normPhone(raw);if(!ph){toast("Nomor WhatsApp belum valid");$("npTel").focus();return;}npDone(ph);},
@@ -1553,6 +1657,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(withPhotos){data.photos={};for(const b of Object.values(bills)){if(b.hasPhoto){const ph=await loadPhoto(b.id);if(ph)data.photos[b.id]=ph;}}}
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="splitbill-cadangan-"+new Date().toISOString().slice(0,10)+".json";
+    if(SB){try{await SB.saveFile({base64:await blobB64(blob),filename:name,mime:"application/json"});toast("Cadangan disimpan di folder Download/Split Bill");}catch(e){toast("Cadangan tidak bisa disimpan ("+(e&&e.message||"error")+")");}return;}
     if(downloadsCap){downloadsCap.save({filename:name,data:blob}).then(()=>toast("Cadangan disimpan"),e=>{if(!e||e.code!=="declined")toast("Tidak bisa menyimpan file di sini");});return;}
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
     toast(`Cadangan diunduh (${Object.keys(bills).length} tagihan)`);
@@ -1824,7 +1929,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return shotC.p;
   }
   function shotFile(){return new File([shotC.blob],shotName(),{type:"image/png"});}
-  function canShareFile(){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[shotFile()]}));}catch(e){return false;}}
+  function canShareFile(){if(SB)return true;try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[shotFile()]}));}catch(e){return false;}}
   function shareNow(){ // called straight from the tap, so the browser treats it as the user's action
     if(!shotReady()){toast("Menyiapkan gambar…");prepareShot().then(r=>{if(r)openPreview();});return;}
     openPreview(true);
@@ -1844,8 +1949,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${I.share}Kirim ke WhatsApp/grup</button>`:""}
       <div class="sacts"><button type="button" class="btn ${canShare?"":"teal"} grow" data-act="shot-save">Simpan gambar</button>${canCopy?`<button type="button" class="btn grow" data-act="shot-copy">Salin gambar</button>`:""}<button type="button" class="btn" data-act="shot-close">Tutup</button></div>`);
   }
-  function doShare(){navigator.share({files:[shotFile()],title:"Tagihan split bill"}).catch(e=>{if(e&&e.name!=="AbortError")toast("Tidak bisa membagikan dari sini. Coba Simpan gambar.");});}
+  function doShare(){if(SB){nativeShare("","",true);return;}navigator.share({files:[shotFile()],title:"Tagihan split bill"}).catch(e=>{if(e&&e.name!=="AbortError")toast("Tidak bisa membagikan dari sini. Coba Simpan gambar.");});}
   function doSave(){
+    if(SB){blobB64(shotC.blob).then(b=>SB.saveFile({base64:b,filename:shotName(),mime:"image/png"})).then(()=>toast("Gambar disimpan di Galeri (Pictures/Split Bill)"),e=>toast("Gambar tidak bisa disimpan ("+(e&&e.message||"error")+")"));return;}
     if(downloadsCap){downloadsCap.save({filename:shotName(),data:shotC.blob}).then(()=>toast("Gambar disimpan"),e=>{if(!e||e.code!=="declined")toast("Tidak bisa menyimpan. Tekan lama gambar untuk menyimpan.");});return;}
     try{const a=document.createElement("a");a.href=shotC.url;a.download=shotName();document.body.appendChild(a);a.click();a.remove();toast("Gambar diunduh");}catch(e){toast("Tekan lama gambar untuk menyimpan.");}
   }
@@ -2078,7 +2184,7 @@ Aturan:
 })();
 </script>
 <script>
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+if("serviceWorker" in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())&&(location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
 }
 </script>
