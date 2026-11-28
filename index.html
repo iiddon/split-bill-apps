@@ -143,6 +143,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .bar .bl span{font-size:12px;color:#b5bec7;font-weight:600}
 .bar .bl b{font-size:20px;color:#fff;font-weight:800}
 .bar .btn{border-radius:15px;font-weight:800;font-size:15px}
+.wasteps{margin:0;padding:12px 14px 12px 32px;background:var(--teal-soft);border-radius:14px;font-size:13px;line-height:1.5;color:var(--teal-ink);display:flex;flex-direction:column;gap:4px}
+.scan2{display:flex;gap:10px}.scan2 .btn{flex:1}
 .scanbox{margin:16px 18px 0;background:var(--paper);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center;color:var(--muted);font-size:14px}
 /* summary */
 .darkc{margin:6px 18px 0;background:var(--dark);color:#fff;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -743,7 +745,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(S.aiMode==="ocr")return `<span class="mode" style="background:var(--yellow-soft);color:var(--yellow-ink)">Mode OCR</span>`;
     return "";
   }
-  const scanInput=into=>`<input type="file" accept="image/*" data-scan="${into||""}" aria-label="Foto struk">`;
+  const scanInput=into=>`<input type="file" accept="image/*" data-scan="${into||""}" aria-label="Pilih foto struk dari galeri atau file">`;
   function vHome(){
     const list=billList().slice(0,4);
     const d=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"});
@@ -932,7 +934,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     <section class="sec" style="gap:10px" aria-labelledby="evb-h">
       <div class="sec-h"><h3 id="evb-h">Struk di acara ini</h3></div>
       ${E.bills.map(billRow).join("")}
-      <div class="quick" style="margin:0"><label class="btn yellow" style="flex:1">${I.cam}Foto struk<input type="file" accept="image/*" data-scan="" data-event="${ev.id}"></label><button type="button" class="btn" style="flex:1" data-act="ev-new">${I.plus}Isi manual</button></div>
+      <div class="quick" style="margin:0"><label class="btn yellow" style="flex:1">${I.cam}Foto struk<input type="file" accept="image/*" capture="environment" data-scan="" data-event="${ev.id}"></label><label class="btn" style="flex:1">${I.gal}Pilih file<input type="file" accept="image/*" data-scan="" data-event="${ev.id}" aria-label="Pilih foto struk dari galeri atau file"></label><button type="button" class="btn" style="flex:1" data-act="ev-new">${I.plus}Isi manual</button></div>
       <button type="button" class="btn" data-act="ev-add-existing">Ambil dari riwayat</button>
     </section>
     <div class="acts2">
@@ -955,7 +957,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         :`<span class="pill todo" style="align-self:flex-start">Tap untuk pilih orang</span>`;
       return `<button type="button" class="item" data-act="item" data-iid="${it.id}"><span class="l"><b>${it.qty>1?`<small>${it.qty}×</small> `:""}${esc(it.name||"(tanpa nama)")}</b>${tag}</span><span class="p num">${fmtN(it.price)}</span></button>`;
     }).join("");
-    const empty=!b.items.length?`<div class="scanbox"><span>Belum ada item di tagihan ini.</span><label class="btn yellow">${I.cam}Foto struk${scanInput(b.id)}</label></div>`:"";
+    const empty=!b.items.length?`<div class="scanbox"><span>Belum ada item di tagihan ini.</span><div class="scan2"><label class="btn yellow">${I.cam}Foto struk<input type="file" accept="image/*" capture="environment" data-scan="${b.id}" aria-label="Foto struk pakai kamera"></label><label class="btn">${I.gal}Pilih file${scanInput(b.id)}</label></div></div>`:"";
     const mismatch=b.receiptTotal&&Math.abs(b.receiptTotal-C.grand)>1?`<div style="color:var(--orange-ink);font-size:12.5px">Total di struk ${fmt(b.receiptTotal)}. Cek lagi harga atau pajaknya.</div>`:"";
     const barTxt=!b.people.length?"Tambahkan orang dulu":C.unCount?`${C.unCount} item belum dibagi`:"Semua item sudah dibagi";
     return `<header class="top"><button type="button" class="iconbtn" data-act="back" data-view="home" aria-label="Kembali ke beranda">${I.back}</button>
@@ -1241,7 +1243,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="13";
+  const APP_VER="14";
   function sheetSettings(){S.sheet={type:"settings",draft:Object.assign({},S.settings)};renderSettingsSheet();}
   function renderSettingsSheet(){
     const d=S.sheet.draft;
@@ -1543,7 +1545,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "shot-close":()=>{closeSheet();},
     "shot-share":()=>doShare(),
     "shot-save":()=>doSave(),
-    "shot-copy":()=>doCopyImg()
+    "shot-copy":()=>doCopyImg(),
+    "shot-wa":()=>doWa()
   };
   async function backupDownload(withPhotos){
     const bills={};billList().forEach(b=>{bills[b.id]=b;});
@@ -1839,14 +1842,29 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     S.sheet={type:"share"};
     openSheet(`${grab}<div class="sh"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">${forShare?"Pratinjau sebelum dikirim":"Gambar tagihan"}</span><h2>${forShare?"Cek dulu gambarnya":"Gambar tagihan"}</h2></div></div>
       <div class="shot"><img src="${shotC.url}" alt="Gambar ringkasan tagihan per orang"></div>
-      <p class="small">${canShare?(forShare?"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan.":"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
-      ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${I.share}Kirim ke WhatsApp/grup</button>`:""}
-      <div class="sacts"><button type="button" class="btn ${canShare?"":"teal"} grow" data-act="shot-save">Simpan gambar</button>${canCopy?`<button type="button" class="btn grow" data-act="shot-copy">Salin gambar</button>`:""}<button type="button" class="btn" data-act="shot-close">Tutup</button></div>`);
+      ${canCopy&&forShare?`<ol class="wasteps"><li>Tap <b>Kirim ke WhatsApp/grup</b>. Gambar disalin dan WhatsApp langsung terbuka.</li><li>Pilih grup atau teman tujuan.</li><li>Tekan lama kolom ketik, pilih <b>Tempel</b>, lalu kirim.</li></ol>
+      <button type="button" class="btn teal big" data-act="shot-wa">${I.chat}Kirim ke WhatsApp/grup</button>
+      ${canShare?`<button type="button" class="btn sm ghost" data-act="shot-share" style="align-self:center">${I.share}Bagikan lewat aplikasi lain</button>`:""}`
+      :`<p class="small">${canShare?(forShare?"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan.":"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
+      ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${I.share}Kirim ke WhatsApp/grup</button>`:""}`}
+      <div class="sacts"><button type="button" class="btn ${canShare||(canCopy&&forShare)?"":"teal"} grow" data-act="shot-save">Simpan gambar</button>${canCopy?`<button type="button" class="btn grow" data-act="shot-copy">Salin gambar</button>`:""}<button type="button" class="btn" data-act="shot-close">Tutup</button></div>`);
   }
   function doShare(){navigator.share({files:[shotFile()],title:"Tagihan split bill"}).catch(e=>{if(e&&e.name!=="AbortError")toast("Tidak bisa membagikan dari sini. Coba Simpan gambar.");});}
   function doSave(){
     if(downloadsCap){downloadsCap.save({filename:shotName(),data:shotC.blob}).then(()=>toast("Gambar disimpan"),e=>{if(!e||e.code!=="declined")toast("Tidak bisa menyimpan. Tekan lama gambar untuk menyimpan.");});return;}
     try{const a=document.createElement("a");a.href=shotC.url;a.download=shotName();document.body.appendChild(a);a.click();a.remove();toast("Gambar diunduh");}catch(e){toast("Tekan lama gambar untuk menyimpan.");}
+  }
+  // WhatsApp can't receive a file from a web page without the system share list, so: copy the picture, open WhatsApp, paste.
+  function openWhatsApp(){
+    const ua=navigator.userAgent||"";
+    if(/Android/i.test(ua))location.href="intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url="+encodeURIComponent("https://wa.me/")+";end";
+    else if(/iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Mac/i.test(ua)))location.href="whatsapp://send";
+    else window.open("https://web.whatsapp.com/","_blank","noopener");
+  }
+  function doWa(){
+    navigator.clipboard.write([new ClipboardItem({"image/png":shotC.blob})])
+      .then(()=>{toast("Gambar disalin. Pilih grup, lalu Tempel di kolom ketik.");setTimeout(openWhatsApp,350);},
+            ()=>{toast("Gambar tidak bisa disalin di sini. Pakai Bagikan lewat aplikasi lain.");});
   }
   function doCopyImg(){navigator.clipboard.write([new ClipboardItem({"image/png":shotC.blob})]).then(()=>toast("Gambar disalin, tinggal tempel di chat"),()=>toast("Tidak bisa menyalin gambar di sini"));}
 
@@ -2045,7 +2063,7 @@ Aturan:
     }catch(err){
       const m=err&&err.code==="rate_limited"?"Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.":err&&err.code==="not_granted"?"Izin membaca struk belum diberikan.":(err&&err.message)||"Gagal membaca struk.";
       scanSheet(`<div class="sh"><h2>Struk belum terbaca</h2></div><p style="margin:0">${esc(m)}</p>
-        <label class="btn teal big">${I.cam}Coba foto lagi<input type="file" accept="image/*" data-scan="${into||""}" data-event="${eventId||""}"></label>
+        <div class="scan2"><label class="btn teal big">${I.cam}Foto lagi<input type="file" accept="image/*" capture="environment" data-scan="${into||""}" data-event="${eventId||""}"></label><label class="btn big">${I.gal}Pilih file<input type="file" accept="image/*" data-scan="${into||""}" data-event="${eventId||""}"></label></div>
         <div class="sacts"><button type="button" class="btn grow" data-act="scan-manual" data-into="${esc(into||"")}">Isi manual</button><button type="button" class="btn grow" data-act="sheet-done">Tutup</button></div>`);
     }
   }
