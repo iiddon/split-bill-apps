@@ -612,11 +612,17 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     else if(ph===undefined)el.focus();
   }
   const telBtns=(id,pickAct)=>`<div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="${id}">${I.copy||""}Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="${pickAct}">Pilih dari kontak HP</button>`:""}</div>`;
+  // Android's picker can hand back numbers with spaces, dashes or invisible direction marks; read every field defensively
+  const telText=t=>typeof t==="string"?t:(t&&(t.number||t.value||t.tel))||String(t||"");
   async function pickRaw(){
-    try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});const c=r&&r[0];if(!c)return null;
-      const tel=(c.tel||[]).map(normPhone).find(Boolean);const name=((c.name||[])[0]||"").trim();
-      if(!tel){toast("Kontak itu tidak punya nomor yang valid");return null;}return {name,tel};}
-    catch(e){toast("Tidak bisa membuka daftar kontak di sini");return null;}
+    let r;
+    try{r=await navigator.contacts.select(["name","tel"],{multiple:false});}
+    catch(e){toast("Daftar kontak tidak bisa dibuka ("+(e&&e.name||"error")+")");return null;}
+    const c=Array.isArray(r)?r[0]:r;if(!c){toast("Tidak ada kontak yang dipilih");return null;}
+    const tels=[].concat(c.tel||[]).map(telText);const tel=tels.map(normPhone).find(Boolean);
+    const name=String([].concat(c.name||[])[0]||"").trim();
+    if(!tel){toast(tels.length?`Nomor ${tels[0]} tidak dikenali`:"Kontak itu tidak punya nomor HP");return null;}
+    return {name,tel};
   }
   function tagihBtn(name,text,label,cls){
     cls=cls||"tagih";const ph=phoneOf(name);
@@ -1165,10 +1171,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   const canPick=()=>!!(navigator.contacts&&navigator.contacts.select);
   async function pickContact(inputId,nameId){
-    try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});const c=r&&r[0];if(!c)return;
-      const tel=(c.tel||[]).map(normPhone).find(Boolean);if(!tel){toast("Kontak itu tidak punya nomor yang valid");return;}
-      $(inputId).value=fmtPhone(tel);$(inputId).dispatchEvent(new Event("input",{bubbles:true}));
-      if(nameId&&$(nameId)&&!$(nameId).value.trim()&&c.name&&c.name[0])$(nameId).value=c.name[0];}
+    try{const c=await pickRaw();if(!c)return;const tel=c.tel;if(!$(inputId))return;
+      $(inputId).value=fmtPhone(tel);$(inputId).dispatchEvent(new Event("input",{bubbles:true}));toast(`Nomor diambil: ${fmtPhone(tel)}`);
+      if(nameId&&$(nameId)&&!$(nameId).value.trim()&&c.name)$(nameId).value=c.name;}
     catch(e){toast("Tidak bisa membuka daftar kontak di sini");}
   }
   function sheetPhone(name,msg){
@@ -1452,7 +1457,10 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "friend-new":()=>sheetFriend(null),
     "friend-import":async()=>{const c=await pickRaw();if(!c)return;const name=c.name||fmtPhone(c.tel);const k=ckey(name);
       const had=friendDir().some(x=>x.key===k);S.contacts[k]={name:(S.contacts[k]||{}).name||name,phone:c.tel};saveContacts();S.cSel=k;render();toast(had?`Nomor ${name} diperbarui`:`${name} ditambahkan`);},
-    "f-pick":async()=>{const c=await pickRaw();if(!c)return;$("fPhone").value=fmtPhone(c.tel);const n=$("fName");if(!n.value.trim()&&c.name)n.value=c.name;},
+    "f-pick":async el=>{const form=el.closest("form");const key=form?form.dataset.key:"";const c=await pickRaw();if(!c)return;
+      if(key){const f=friendDir().find(x=>x.key===key);if(f){setPhone(f.name,c.tel);toast(`Nomor ${f.name} disimpan: ${fmtPhone(c.tel)}`);
+        if(S.sheet&&S.sheet.type==="friend"){S.sheet=null;sheetFriend(key);}render();return;}}
+      const ph=$("fPhone"),n=$("fName");if(ph)ph.value=fmtPhone(c.tel);if(n&&!n.value.trim()&&c.name)n.value=c.name;toast(`Nomor diambil: ${fmtPhone(c.tel)}`);},
     "f-del":el=>armed(el,"Tap lagi untuk hapus",()=>{const k=el.dataset.key;const prev=S.contacts[k];const f=friendDir().find(x=>x.key===k);
       S.contacts[k]={name:f?f.name:k,hidden:true};saveContacts();S.cSel=null;if(S.sheet&&S.sheet.type==="friend")closeSheet();render();
       toast(`${f?f.name:"Teman"} dihapus dari daftar`,"Batalkan",()=>{if(prev)S.contacts[k]=prev;else delete S.contacts[k];saveContacts();render();});}),
