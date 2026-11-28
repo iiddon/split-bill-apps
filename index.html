@@ -1409,7 +1409,18 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="24";
+  const APP_VER="25";
+  // GitHub Pages' servers may keep an older page for ~10 minutes. Ask past the cache (unique ?cb=) and,
+  // if a newer version is online, reload it under a new address so the newest page is used right away.
+  async function freshCheck(){
+    if(window.claude||!/^https?:/.test(location.protocol))return;
+    try{const r=await fetch(location.pathname+"?cb="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+      const m=(await r.text()).match(/const APP_VER="(\d+)"/);const v=m&&Number(m[1]);
+      if(v&&v>Number(APP_VER)){const k="splitbill-fresh-"+v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+        location.replace(location.pathname+"?v="+v+location.hash);}}catch(e){}
+  }
+  setTimeout(freshCheck,1500);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")freshCheck();});
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
