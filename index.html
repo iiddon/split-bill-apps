@@ -233,6 +233,43 @@ button.tagih{border:0;cursor:pointer}
 .phline{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:var(--dark-2);color:#d3d9de;font:600 13px var(--font);padding:7px 12px;border-radius:999px;cursor:pointer}
 .pform{display:flex;flex-direction:column;gap:12px}
 a.btn[aria-disabled="true"]{pointer-events:auto}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.themes button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:700 13px var(--font);color:var(--ink);text-align:left;transition:transform .12s,border-color .15s}
+.themes button:active{transform:scale(.97)}
+.themes button[aria-checked="true"]{border:2px solid var(--teal);background:var(--teal-soft)}
+.themes i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.themes i+i{margin-left:-12px}
+.dirlink{width:100%;display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid #e8eae5;border-radius:20px;padding:14px 16px;text-align:left}
+.dirlink .ico{width:44px;height:44px;border-radius:14px;background:var(--teal-soft);color:var(--teal-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.dirlink .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dirlink .mid b{font-size:16px}.dirlink .mid span{font-size:13px;color:var(--muted)}
+.ctools{display:flex;gap:8px}.ctools .btn{flex:1}
+.csearch{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.csearch input{flex:1;border:0;outline:0;background:transparent;font:500 15px var(--font);color:var(--ink);min-width:0}
+.clist{background:var(--paper);border:1px solid #e8eae5;border-radius:20px;overflow:hidden}
+.frw{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px;border:0;border-bottom:1px solid #eceee9;background:none;text-align:left}
+.frw:last-child{border-bottom:0}
+.frw[aria-current="true"]{background:var(--teal-soft)}
+.frw .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.frw .mid b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frw .mid span{font-size:13px;color:var(--muted)}.frw .mid .none{color:var(--orange-ink);font-weight:600}
+.frw .mid small{font-size:12px;color:#7b838b}
+.frw .addn{font-size:12px;font-weight:800;color:var(--teal-ink);background:var(--teal-soft);padding:7px 10px;border-radius:10px;flex:none}
+.frw .wa{color:var(--teal);display:flex;flex:none}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.chips2 button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:700 12.5px var(--font);color:var(--ink)}
+.chips2 button[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:#fff}
+.newf{border:2px solid var(--yellow);background:color-mix(in srgb,var(--yellow-soft) 55%,#fff);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.newf .nh{display:flex;align-items:center;gap:10px}
+.newf .tag{font-size:11px;font-weight:800;background:var(--yellow-soft);color:var(--yellow-ink);padding:2px 8px;border-radius:6px}
+.newf .na{display:flex;gap:8px;flex-wrap:wrap}
+.cpanel{background:var(--paper);border:1px solid #e8eae5;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.fform{display:flex;flex-direction:column;gap:14px}
+.cgrid{display:flex;flex-direction:column;gap:12px}
+@media (min-width:900px){
+  .app.wide{max-width:1100px}
+  .app.wide .cgrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+  .app.wide .cpanel{position:sticky;top:20px}
+}
 .acts2{margin:18px 18px 0;display:flex;flex-direction:column;gap:10px}
 .acts2 .row{display:flex;gap:10px}
 .acts2 .row .btn{flex:1}
@@ -292,6 +329,24 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
 <script>
 (function(){
   "use strict";
+  const THEMES={
+    toska:{n:"Toska",p:"#0f766e",p2:"#14897f",l:"#dff2ee",d:"#0b5d56",bg:"#f3f4f1",acc:"#ffd23f",accS:"#fff3c4"},
+    sage:{n:"Sage",pastel:1,p:"#4F7A64",p2:"#5E8A73",l:"#E8F1EC",d:"#3F6250",bg:"#F3F7F4",acc:"#F3D98B",accS:"#FBF1D3"},
+    rosa:{n:"Rose dusty",pastel:1,p:"#A35570",p2:"#B0647F",l:"#F8EAEF",d:"#84435A",bg:"#FAF4F6",acc:"#F6D3A6",accS:"#FCEBD7"},
+    lavender:{n:"Lavender",pastel:1,p:"#6E5BA8",p2:"#7D6BB5",l:"#EFEBF8",d:"#57478A",bg:"#F6F4FB",acc:"#F5D88E",accS:"#FBF0D2"},
+    powder:{n:"Biru kabut",pastel:1,p:"#4E719A",p2:"#5D80A8",l:"#E9EFF6",d:"#3E5A7C",bg:"#F3F6FA",acc:"#F7D98A",accS:"#FCF1D2"},
+    peach:{n:"Peach",pastel:1,p:"#A8603F",p2:"#B56F4F",l:"#FAEEE7",d:"#874C31",bg:"#FCF6F2",acc:"#F3D27A",accS:"#FBEFCB"},
+    mint:{n:"Mint",pastel:1,p:"#2F7D74",p2:"#3E8C83",l:"#E4F4F1",d:"#26645D",bg:"#F2F9F8",acc:"#F7D27E",accS:"#FCEFCF"}
+  };
+  const themeKey=()=>{try{const k=localStorage.getItem("splitbill-theme");return THEMES[k]?k:"toska";}catch(e){return "toska";}};
+  const TH=()=>THEMES[themeKey()];
+  function applyTheme(k){
+    if(k){try{localStorage.setItem("splitbill-theme",k);}catch(e){}}
+    const t=TH(),r=document.documentElement.style;
+    [["--teal",t.p],["--teal-2",t.p2],["--teal-soft",t.l],["--teal-ink",t.d],["--bg",t.bg],["--yellow",t.acc],["--yellow-soft",t.accS]].forEach(([a,v])=>r.setProperty(a,v));
+    const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",t.p);
+  }
+  applyTheme();
   const COLORS=["#3b6fd8","#d9480f","#7a4fc4","#0f8a5f","#c2255c","#a86b00","#1c7ed6","#6741d9","#e8590c","#2b8a3e"];
   const LKEY="splitbill-v2",OLDKEY="splitbill-v1";
   const $=id=>document.getElementById(id);
@@ -305,6 +360,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   const I={
     cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     gal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     users:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.6c2.6-.3 4.9 1.3 5.8 4.4"/></svg>',
     home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -523,6 +579,29 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   const fmtPhone=d=>d?("+"+(d.startsWith("62")?"62 "+d.slice(2).replace(/(\d{3})(\d{3,4})(\d+)/,"$1-$2-$3"):d)):"";
   const phoneOf=n=>(S.contacts[ckey(n)]||{}).phone||null;
   function setPhone(n,ph){const k=ckey(n);if(!k)return;if(ph)S.contacts[k]={name:String(n).trim(),phone:ph};else delete S.contacts[k];saveContacts();}
+  // everyone who has been in a bill or group, plus saved contacts; "hidden" entries are removed from the list
+  function friendDir(){
+    const m=new Map();const add=(n,src)=>{n=String(n||"").trim();if(!n)return;const k=ckey(n);if(!m.has(k))m.set(k,{key:k,name:n,bills:0});if(src)m.get(k).bills++;};
+    billList().forEach(b=>{const seen=new Set();b.people.forEach(p=>{const k=ckey(p.name);if(!seen.has(k)){seen.add(k);add(p.name,1);}});});
+    S.groups.forEach(g=>g.members.forEach(n=>add(n)));
+    Object.entries(S.contacts).forEach(([k,v])=>{if(v&&!v.hidden)add(v.name||k);if(v&&v.name&&m.has(k))m.get(k).name=v.name;});
+    const owe={};owedSummary().forEach(o=>{owe[ckey(o.name)]=o.total;});
+    return [...m.values()].filter(f=>!(S.contacts[f.key]||{}).hidden)
+      .map(f=>Object.assign(f,{phone:phoneOf(f.name),due:owe[f.key]||0,me:isMe(f.name)}))
+      .sort((a,b)=>(b.me-a.me)||a.name.localeCompare(b.name,"id"));
+  }
+  // a name we have never seen before (no bill, group or saved contact): worth asking for a number once
+  function isNewName(name,exceptBill){
+    const k=ckey(name);if(!k||isMe(name)||S.contacts[k])return false;
+    if(billList().some(b=>b.id!==exceptBill&&b.people.some(p=>ckey(p.name)===k)))return false;
+    return !S.groups.some(g=>g.members.some(n=>ckey(n)===k));
+  }
+  async function pickRaw(){
+    try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});const c=r&&r[0];if(!c)return null;
+      const tel=(c.tel||[]).map(normPhone).find(Boolean);const name=((c.name||[])[0]||"").trim();
+      if(!tel){toast("Kontak itu tidak punya nomor yang valid");return null;}return {name,tel};}
+    catch(e){toast("Tidak bisa membuka daftar kontak di sini");return null;}
+  }
   function tagihBtn(name,text,label,cls){
     cls=cls||"tagih";const ph=phoneOf(name);
     return ph?`<a class="${cls}" href="${esc(waHref(text,ph))}" target="_blank" rel="noopener" aria-label="${esc(label)} ${esc(name)} lewat WhatsApp">${I.chat}${esc(label)}</a>`
@@ -613,7 +692,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   /* ---------- views ---------- */
   function avatar(p,cls){return `<span class="av ${cls||""}" style="--c:${p.color}">${esc(ini(p.name))}</span>`;}
   function navHtml(){
-    const it=(v,icon,label)=>`<button type="button" data-act="nav" data-view="${v}" ${S.view===v?'aria-current="page"':""}>${icon}<span>${label}</span></button>`;
+    const it=(v,icon,label)=>`<button type="button" data-act="nav" data-view="${v}" ${S.view===v||(v==="friends"&&S.view==="contacts")?'aria-current="page"':""}>${icon}<span>${label}</span></button>`;
     return `<nav class="nav" aria-label="Menu utama">${it("home",I.home,"Beranda")}${it("history",I.receipt,"Riwayat")}${it("friends",I.users,"Teman")}</nav>`;
   }
   function billRow(b,i){
@@ -682,9 +761,11 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <b class="num" style="font-size:16px">${fmt(o.total)}</b><span class="chev" aria-hidden="true">${I.chev}</span></button>
         <div class="pacts">${tagihBtn(o.name,rekapMsg(o),"Tagih")}<button type="button" class="paybtn" data-act="settle-all" data-name="${esc(o.name)}">Lunas semua</button></div></div>`).join("")}
     </section>`:"";
+    const dir=friendDir(),withNo=dir.filter(f=>f.phone).length;
     return `<header class="top"><div class="ttl"><h1 class="big">Teman &amp; grup</h1><span class="sub">Rekap utang teman dan grup yang sering patungan.</span></div></header>
+    <section class="sec" style="margin-top:6px"><button type="button" class="dirlink" data-act="nav" data-view="contacts"><span class="ico">${I.users}</span><span class="mid"><b>Daftar teman</b><span>${dir.length?`${dir.length} teman · ${withNo} punya nomor WhatsApp`:"Simpan nama dan nomor WhatsApp teman"}</span></span><span class="chev" aria-hidden="true">${I.chev}</span></button></section>
     ${rekap}
-    <section class="sec" style="margin-top:${owed.length?24:6}px">
+    <section class="sec" style="margin-top:24px">
       <div class="sec-h"><h3>Grup</h3></div>
       <button type="button" class="btn teal big" data-act="group-new">${I.plus}Buat grup baru</button>
       ${S.groups.length?S.groups.map(g=>{
@@ -693,6 +774,56 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <div class="ga"><button type="button" class="btn sm teal" data-act="group-use" data-gid="${g.id}">Pakai untuk tagihan baru</button><button type="button" class="btn sm" data-act="group-edit" data-gid="${g.id}">${I.edit}Edit</button></div></div>`;
       }).join(""):`<div class="empty">Belum ada grup. Contoh: "Tim kantor" berisi Rina, Dimas, Sari.</div>`}
     </section>${navHtml()}`;
+  }
+  const wideScreen=()=>matchMedia("(min-width:900px)").matches;
+  function friendForm(f,inline){
+    const k=f?f.key:"";
+    return `<form class="fform" data-form="friend-save" data-key="${esc(k)}">
+      ${f?`<div style="display:flex;align-items:center;gap:12px"><span class="av l" style="--c:${COLORS[Math.abs([...k].reduce((a,c)=>a+c.charCodeAt(0),0))%COLORS.length]};width:52px;height:52px;font-size:20px">${esc(ini(f.name))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><h2 style="font-size:20px;font-weight:800;overflow-wrap:anywhere">${esc(f.name)}${f.me?" (kamu)":""}</h2><span class="small">${f.bills?`Ikut ${f.bills} tagihan`:"Belum ikut tagihan"}${f.due?` · utang ${fmt(f.due)}`:""}</span></div></div>`:`<h2 style="font-size:20px;font-weight:800">Tambah teman</h2>`}
+      <label class="lbl">Nama<input class="inp" id="fName" value="${esc(f?f.name:"")}" placeholder="mis. Rina" autocomplete="off" required></label>
+      <label class="lbl">Nomor WhatsApp${f?"":" (opsional)"}<input class="inp" id="fPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(f?fmtPhone(f.phone):"")}" placeholder="mis. 0812 3456 7890"></label>
+      ${canPick()?`<button type="button" class="btn sm" data-act="f-pick" style="align-self:flex-start">Pilih dari kontak HP</button>`:""}
+      ${f&&f.bills?`<p class="small">Ganti nama juga mengganti nama ini di semua tagihan dan grup.</p>`:""}
+      <button class="btn teal big" type="submit">Simpan</button>
+      ${f&&!f.me?`<button type="button" class="btn ghost danger" data-act="f-del" data-key="${esc(k)}">Hapus dari daftar teman</button><p class="small" style="margin-top:-8px;text-align:center">Tagihan lama tetap aman, hanya nama dan nomornya yang dihapus dari daftar.</p>`:""}
+      ${inline?"":""}
+    </form>`;
+  }
+  function vContacts(){
+    const all=friendDir();const flt=S.cFilter==="none";
+    const list=flt?all.filter(f=>!f.phone):all;const none=all.filter(f=>!f.phone).length;
+    const sel=wideScreen()?(all.find(f=>f.key===S.cSel)||all[0]):null;
+    const row=(f,i)=>`<button type="button" class="frw" data-act="friend-open" data-key="${esc(f.key)}" data-q="${esc(f.name.toLowerCase())}" ${sel&&sel.key===f.key?'aria-current="true"':""}>
+      <span class="av l" style="--c:${COLORS[Math.abs([...f.key].reduce((a,c)=>a+c.charCodeAt(0),0))%COLORS.length]}">${esc(ini(f.name))}</span>
+      <span class="mid"><b>${esc(f.name)}${f.me?" (kamu)":""}</b>${f.phone?`<span>${esc(fmtPhone(f.phone))}</span>`:`<span class="none">Belum ada nomor</span>`}<small>${f.bills?`${f.bills} tagihan`:"Belum ikut tagihan"}${f.due?` · utang ${fmt(f.due)}`:f.bills?" · lunas":""}</small></span>
+      ${f.phone?`<span class="wa" aria-hidden="true">${I.chat}</span><span class="chev" aria-hidden="true">${I.chev}</span>`:`<span class="addn">Tambah nomor</span>`}</button>`;
+    return `<header class="top"><button type="button" class="iconbtn" data-act="back" data-view="friends" aria-label="Kembali ke Teman">${I.back}</button><div class="ttl"><h1>Daftar teman</h1><span class="sub">${all.length} teman · ${all.length-none} punya nomor WhatsApp</span></div></header>
+    <section class="sec cgrid" style="margin-top:6px">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        ${all.length>5?`<label class="csearch">${I.search||""}<input id="cQ" placeholder="Cari teman" aria-label="Cari teman" autocomplete="off" value="${esc(S.cQ||"")}"></label>`:""}
+        <div class="ctools"><button type="button" class="btn yellow" data-act="friend-new">${I.plus}Tambah teman</button>${canPick()?`<button type="button" class="btn" data-act="friend-import">Dari kontak HP</button>`:""}</div>
+        ${none&&all.length?`<div class="chips2" role="group" aria-label="Saring"><button type="button" data-act="c-filter" data-f="" aria-pressed="${!flt}">Semua</button><button type="button" data-act="c-filter" data-f="none" aria-pressed="${flt}">Belum ada nomor · ${none}</button></div>`:""}
+        ${list.length?`<div class="clist" id="cList">${list.map(row).join("")}</div><p class="small" id="cEmpty" hidden>Tidak ada teman dengan nama itu.</p>`:`<div class="empty">Teman yang ikut tagihan otomatis masuk ke sini. Kamu juga bisa menambah teman dan nomor WhatsApp-nya dulu.<button type="button" class="btn sm teal" data-act="friend-new">${I.plus}Tambah teman</button></div>`}
+        <p class="note">Semua orang yang pernah ikut tagihan otomatis masuk ke daftar ini.</p>
+      </div>
+      ${sel?`<div class="cpanel">${friendForm(sel,true)}</div>`:""}
+    </section>${navHtml()}`;
+  }
+  function sheetFriend(key){
+    const f=key?friendDir().find(x=>x.key===key):null;S.sheet={type:"friend",key:key||""};
+    openSheet(`${grab}${friendForm(f,false)}`);
+    if(!f)setTimeout(()=>{const x=$("fName");x&&x.focus();},60);
+  }
+  function filterContacts(){
+    const q=(($("cQ")||{}).value||"").trim().toLowerCase();S.cQ=q;let n=0;
+    document.querySelectorAll("#cList .frw").forEach(r=>{const on=!q||r.dataset.q.includes(q);r.hidden=!on;if(on)n++;});
+    const e=$("cEmpty");if(e)e.hidden=n>0;
+  }
+  function renameEverywhere(oldName,newName){
+    const k=ckey(oldName);let n=0;
+    billList().forEach(b=>{let ch=false;b.people.forEach(p=>{if(ckey(p.name)===k&&p.name!==newName){p.name=newName;ch=true;}});if(ch){saveBill(b);n++;}});
+    let g=false;S.groups.forEach(gr=>{gr.members=gr.members.map(m=>{if(ckey(m)===k&&m!==newName){g=true;return newName;}return m;});});if(g)saveGroups();
+    return n;
   }
   function vDebt(){
     const rows=personBills(S.debtSlug);
@@ -865,14 +996,16 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     </div>`;
   }
   function render(){
-    const v={home:vHome,history:vHistory,friends:vFriends,items:vItems,summary:vSummary,debt:vDebt,event:vEvent}[S.view]||vHome;
+    $("app").classList.toggle("wide",S.view==="contacts");
+    const v={home:vHome,history:vHistory,friends:vFriends,contacts:vContacts,items:vItems,summary:vSummary,debt:vDebt,event:vEvent}[S.view]||vHome;
     $("app").innerHTML=v();
+    if(S.view==="contacts"&&S.cQ)filterContacts();
     if((S.view==="summary"&&cur()&&cur().people.length)||(S.view==="event"&&evOf(S.eventId))||(S.view==="debt"&&debtData()&&debtData().open.length))setTimeout(prepareShot,30);
   }
   /* navigation: each screen (and an open sheet) is a #hash entry, so the phone's back button steps back inside the app */
   const SH="-lembar";const stk=[];let replacing=false,jumpTo=null;
   function hashFor(view){
-    if(view==="history")return "#riwayat";if(view==="friends")return "#teman";
+    if(view==="history")return "#riwayat";if(view==="friends")return "#teman";if(view==="contacts")return "#daftar-teman";
     if(view==="debt"&&S.debtSlug)return "#rekap-"+S.debtSlug;
     if(view==="event"&&S.eventId)return "#acara-"+S.eventId;
     if(view==="items"&&S.curId)return "#item-"+S.curId;if(view==="summary"&&S.curId)return "#tagihan-"+S.curId;
@@ -888,7 +1021,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(!sheetHash&&$("sheetRoot").innerHTML){commitAssign();S.sheet=null;$("sheetRoot").innerHTML="";}
     let view="home";const m=h.match(/^#(item|tagihan)-([a-z0-9]+)$/);
     if(m){const b=S.bills[m[2]];if(b&&!b.deleted){S.curId=m[2];view=m[1]==="item"?"items":"summary";}}
-    else if(h==="#riwayat")view="history";else if(h==="#teman")view="friends";
+    else if(h==="#riwayat")view="history";else if(h==="#teman")view="friends";else if(h==="#daftar-teman")view="contacts";
     else if(/^#rekap-[a-z0-9-]+$/.test(h)){S.debtSlug=h.slice(7);view="debt";}
     else if(/^#acara-[a-z0-9]+$/.test(h)&&evOf(h.slice(7))){S.eventId=h.slice(7);view="event";}
     Object.values(S.bills).forEach(b=>{if(isEmpty(b)&&b.id!==(m&&m[2]))delete S.bills[b.id];});
@@ -983,9 +1116,20 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   });
 
   /* people */
+  function newfHtml(){
+    const q=(S.sheet&&S.sheet.newQ)||[];const n=q[0];if(!n)return "";
+    return `<div class="newf"><div class="nh"><span class="av l" style="--c:${(cur().people.find(p=>ckey(p.name)===ckey(n))||{}).color||COLORS[0]}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya?</span></div></div>
+      ${S.sheet.npType?`<div class="frow"><label class="lbl">Nomor WhatsApp<input class="inp" id="npTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="mis. 0812 3456 7890"></label><button type="button" class="btn teal" data-act="np-save">Simpan</button></div><button type="button" class="btn sm ghost" data-act="np-skip" style="align-self:flex-start">Lewati</button>`
+      :`<div class="na">${canPick()?`<button type="button" class="btn sm teal" data-act="np-pick">Dari kontak HP</button>`:""}<button type="button" class="btn sm${canPick()?"":" teal"}" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
+  }
+  function npDone(ph){
+    const n=S.sheet.newQ.shift();
+    if(ph)setPhone(n,ph);else if(!S.contacts[ckey(n)]){S.contacts[ckey(n)]={name:n};saveContacts();}
+    S.sheet.npType=false;render();sheetAddPerson();if(ph)toast(`Nomor ${n} disimpan`);
+  }
   function apDynHtml(b){
     const names=knownNames(b);
-    return `${b.people.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Di tagihan ini</b><div class="namechips">${b.people.map(p=>`<button type="button" class="x" data-act="rm-person-quick" data-pid="${p.id}" aria-label="Hapus ${esc(p.name)}">${esc(p.name)} ${I.x}</button>`).join("")}</div></div>`:""}
+    return `${newfHtml()}${b.people.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Di tagihan ini</b><div class="namechips">${b.people.map(p=>`<button type="button" class="x" data-act="rm-person-quick" data-pid="${p.id}" aria-label="Hapus ${esc(p.name)}">${esc(p.name)}${phoneOf(p.name)?`<span style="color:var(--teal);display:flex" title="Punya nomor WhatsApp">${I.chat}</span>`:""} ${I.x}</button>`).join("")}</div></div>`:""}
       ${names.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Teman sebelumnya</b><div class="namechips">${names.map((n,i)=>`<button type="button" data-act="add-name" data-name="${esc(n)}"><span class="av" style="--c:${COLORS[i%COLORS.length]}">${esc(ini(n))}</span>${esc(n)}</button>`).join("")}</div></div>`:""}
       ${S.groups.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Pakai grup</b><div class="namechips">${S.groups.map(g=>`<button type="button" data-act="use-group" data-gid="${g.id}" style="padding:0 14px">${esc(g.name)} · ${g.members.length} orang</button>`).join("")}</div></div>`:""}
       <div class="sacts">${b.people.length>=2?`<button type="button" class="btn" data-act="save-as-group">Simpan jadi grup</button>`:""}<button type="button" class="btn teal big grow" data-act="sheet-done">Selesai</button></div>`;
@@ -994,9 +1138,10 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const b=cur();
     // already open: refresh only the lists, so the name field keeps focus and the keyboard stays put
     if(S.sheet&&S.sheet.type==="addPerson"&&$("apDyn")){$("apDyn").innerHTML=apDynHtml(b);return;}
-    S.sheet={type:"addPerson"};
+    S.sheet={type:"addPerson",newQ:[]};
     openSheet(`${grab}<div class="sh"><h2>Siapa saja yang ikut?</h2></div>
       <form class="frow" data-form="add-person"><label class="lbl">Nama<input class="inp" id="pName" placeholder="mis. Rina" autocomplete="off" enterkeyhint="done"></label><button class="btn teal" type="submit">Tambah</button></form>
+      ${canPick()?`<button type="button" class="btn sm" data-act="ap-pick" style="align-self:flex-start;margin-top:-6px">Pilih dari kontak HP</button>`:""}
       <div id="apDyn" style="display:flex;flex-direction:column;gap:18px">${apDynHtml(b)}</div>`);
     setTimeout(()=>{const f=$("pName");f&&f.focus();},60);
   }
@@ -1025,6 +1170,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     else{go.href="#";go.setAttribute("aria-disabled","true");go.style.opacity=".5";}
   }
   $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="phInp")updPhGo();});
+  $("app").addEventListener("input",e=>{if(e.target.id==="cQ")filterContacts();});
   document.addEventListener("click",e=>{
     const go=e.target.closest("#phGo");if(!go)return;
     const ph=normPhone($("phInp").value);
@@ -1059,6 +1205,13 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       <p class="small">Info ini ikut tampil di gambar, teks, dan pesan tagihan WhatsApp.</p>
       <button type="button" class="btn teal big" data-act="pay-save">Simpan</button>`);
   }
+  function themeTiles(){
+    const cur0=themeKey();
+    const tile=([k,t])=>`<button type="button" role="radio" aria-checked="${cur0===k}" data-act="theme" data-k="${k}"><i style="background:${t.p}"></i><i style="background:${t.pastel?t.l:t.acc}"></i>${esc(t.n)}</button>`;
+    const E=Object.entries(THEMES);
+    return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
+      <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
+  }
   function sheetSettings(){S.sheet={type:"settings",draft:Object.assign({},S.settings)};renderSettingsSheet();}
   function renderSettingsSheet(){
     const d=S.sheet.draft;
@@ -1075,6 +1228,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <button type="button" class="btn sm" data-act="invite-open" style="align-self:flex-start">Tempel link undangan</button>
         ${d.workerUrl?`<button type="button" class="btn sm" data-act="admin-open" style="align-self:flex-start">Kelola kode akses (pemilik)</button>`:""}
         <p class="small">Kosongkan alamat server untuk memakai OCR di HP (gratis, tapi kurang akurat).</p></div>`}
+      <div class="setbox"><b>Tema warna</b><p class="small" style="margin-top:-6px">Langsung berlaku dan tersimpan di HP ini.</p>${themeTiles()}</div>
       <div class="setbox"><b>Cadangan data</b>
         <p class="small">${S.remote==="cloud"?"Data tersimpan di akunmu. Cadangan berguna untuk dipindah ke web app.":"Data hanya tersimpan di HP ini. Unduh cadangan secara berkala supaya tidak hilang."}</p>
         <label class="chk"><input type="checkbox" id="bkPhotos"> Sertakan foto struk (file jadi lebih besar)</label>
@@ -1275,6 +1429,22 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "ph-pick-person":()=>pickContact("pPhone"),
     "ph-save":()=>{const raw=$("phInp").value.trim();const ph=normPhone(raw);if(raw&&!ph){toast("Nomor WhatsApp belum valid");return;}
       setPhone(S.sheet.name,ph);closeSheet();render();toast(ph?"Nomor WhatsApp disimpan":"Nomor dihapus");},
+    "theme":el=>{applyTheme(el.dataset.k);document.querySelectorAll('.themes [data-act="theme"]').forEach(x=>x.setAttribute("aria-checked",String(x.dataset.k===el.dataset.k)));render();toast(`Tema ${THEMES[el.dataset.k].n}`);},
+    "friend-open":el=>{const k=el.dataset.key;if(wideScreen()){S.cSel=k;render();}else sheetFriend(k);},
+    "friend-new":()=>sheetFriend(null),
+    "friend-import":async()=>{const c=await pickRaw();if(!c)return;const name=c.name||fmtPhone(c.tel);const k=ckey(name);
+      const had=friendDir().some(x=>x.key===k);S.contacts[k]={name:(S.contacts[k]||{}).name||name,phone:c.tel};saveContacts();S.cSel=k;render();toast(had?`Nomor ${name} diperbarui`:`${name} ditambahkan`);},
+    "f-pick":async()=>{const c=await pickRaw();if(!c)return;$("fPhone").value=fmtPhone(c.tel);const n=$("fName");if(!n.value.trim()&&c.name)n.value=c.name;},
+    "f-del":el=>armed(el,"Tap lagi untuk hapus",()=>{const k=el.dataset.key;const prev=S.contacts[k];const f=friendDir().find(x=>x.key===k);
+      S.contacts[k]={name:f?f.name:k,hidden:true};saveContacts();S.cSel=null;if(S.sheet&&S.sheet.type==="friend")closeSheet();render();
+      toast(`${f?f.name:"Teman"} dihapus dari daftar`,"Batalkan",()=>{if(prev)S.contacts[k]=prev;else delete S.contacts[k];saveContacts();render();});}),
+    "c-filter":el=>{S.cFilter=el.dataset.f||"";render();},
+    "ap-pick":async()=>{const c=await pickRaw();if(!c)return;const b=cur();const name=c.name||fmtPhone(c.tel);
+      const ex=b.people.find(p=>ckey(p.name)===ckey(name));if(!ex)addPerson(b,name);saveBill(b);setPhone(ex?ex.name:name,c.tel);render();sheetAddPerson();toast(ex?`Nomor ${name} disimpan`:`${name} ditambahkan`);},
+    "np-pick":async()=>{const c=await pickRaw();if(c)npDone(c.tel);},
+    "np-type":()=>{S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);},
+    "np-save":()=>{const raw=$("npTel").value.trim();const ph=normPhone(raw);if(!ph){toast("Nomor WhatsApp belum valid");$("npTel").focus();return;}npDone(ph);},
+    "np-skip":()=>npDone(null),
     "ph-del":el=>armed(el,"Tap lagi",()=>{setPhone(S.sheet.name,null);closeSheet();render();toast("Nomor dihapus");}),
     "invite-open":()=>sheetInvite(),
     "inv-dismiss":()=>{try{localStorage.setItem("splitbill-noinvite","1");}catch(e){}render();},
@@ -1304,7 +1474,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     },
     "charges":()=>sheetCharges(),
     "chg-add":el=>{const b=cur();b.charges.push({id:uid(),name:el.dataset.name,pct:el.dataset.pct?Number(el.dataset.pct):null,amount:0});saveBill(b);sheetCharges();
-      if(!el.dataset.pct){const r=document.querySelector("#chgRows .crow:last-child [data-f=amount]");if(r){r.focus();if(el.dataset.name==="Diskon")r.value="-";}}},
+      if(!el.dataset.pct){const r=document.querySelector("#chgRows .frw:last-child [data-f=amount]");if(r){r.focus();if(el.dataset.name==="Diskon")r.value="-";}}},
     "chg-rm":el=>{const b=cur();b.charges=b.charges.filter(c=>c.id!==el.dataset.cid);saveBill(b);sheetCharges();},
     "sheet-done":()=>{closeSheet();render();},
     "add-name":el=>{const b=cur();if(addPerson(b,el.dataset.name)){saveBill(b);render();sheetAddPerson();}},
@@ -1357,7 +1527,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     Object.values(d.bills).forEach(b=>{if(!b||!b.id)return;const mine=S.bills[b.id];if(!mine||(b.updatedAt||0)>(mine.updatedAt||0)){S.bills[b.id]=b;n++;const id=b.id;queueRemote("bill-"+id,()=>({bill:S.bills[id]}));}});
     (d.groups||[]).forEach(g=>{if(g&&g.id&&!S.groups.some(x=>x.id===g.id))S.groups.push(g);});
     (d.events||[]).forEach(e=>{if(e&&e.id&&!S.events.some(x=>x.id===e.id))S.events.push(e);});
-    if(d.contacts&&typeof d.contacts==="object"){let ch=false;Object.entries(d.contacts).forEach(([k,v])=>{if(v&&v.phone&&!S.contacts[k]){S.contacts[k]=v;ch=true;}});if(ch)saveContacts();}
+    if(d.contacts&&typeof d.contacts==="object"){let ch=false;Object.entries(d.contacts).forEach(([k,v])=>{if(v&&(v.phone||v.hidden||v.name)&&!S.contacts[k]){S.contacts[k]=v;ch=true;}});if(ch)saveContacts();}
     if(d.settings){["myName","payInfo"].forEach(k=>{if(!S.settings[k]&&d.settings[k])S.settings[k]=d.settings[k];});if(d.settings.workerUrl&&!S.settings.workerUrl)S.settings.workerUrl=d.settings.workerUrl;}
     if(d.photos)for(const [id,ph] of Object.entries(d.photos)){if(typeof ph==="string"&&ph.startsWith("data:image/"))await savePhoto(id,ph);}
     saveLocal();saveGroups();saveEvents();saveSettings();
@@ -1375,7 +1545,19 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   document.addEventListener("mousedown",e=>{if(e.target.closest('form[data-form="add-person"] button,form[data-form="g-add"] button'))e.preventDefault();});
   document.addEventListener("submit",e=>{
     const f=e.target.dataset.form;if(!f)return;e.preventDefault();const b=cur();
-    if(f==="add-person"){const inp=$("pName");const v=inp.value;if(!v.trim())return;if(addPerson(b,v)){saveBill(b);render();inp.value="";}else toast("Nama itu sudah ada");sheetAddPerson();}
+    if(f==="add-person"){const inp=$("pName");const v=inp.value.trim();if(!v)return;const fresh=isNewName(v,b.id);
+      if(addPerson(b,v)){saveBill(b);render();inp.value="";if(fresh&&!S.sheet.newQ.some(x=>ckey(x)===ckey(v))){S.sheet.newQ.push(v);S.sheet.npType=false;}}else toast("Nama itu sudah ada");sheetAddPerson();}
+    if(f==="friend-save"){
+      const key=e.target.dataset.key;const name=$("fName").value.trim();const raw=$("fPhone").value.trim();const ph=raw?normPhone(raw):null;
+      if(!name){toast("Isi namanya dulu");$("fName").focus();return;}
+      if(raw&&!ph){toast("Nomor WhatsApp belum valid");$("fPhone").focus();return;}
+      const nk=ckey(name);const dir=friendDir();
+      if(nk!==key&&dir.some(x=>x.key===nk)){toast("Nama itu sudah ada di daftar");return;}
+      let moved=0;
+      if(key){const old=dir.find(x=>x.key===key);if(old&&old.name!==name){moved=renameEverywhere(old.name,name);if(key!==nk)delete S.contacts[key];}}
+      S.contacts[nk]=ph?{name,phone:ph}:{name};saveContacts();
+      S.cSel=nk;if(S.sheet&&S.sheet.type==="friend")closeSheet();render();
+      toast(moved?`Disimpan · nama diganti di ${moved} tagihan`:key?"Disimpan":`${name} ditambahkan`);}
     if(f==="rename-person"){const p=b.people.find(x=>x.id===S.sheet.pid);const v=$("pRename").value.trim();const raw=$("pPhone").value.trim();const ph=raw?normPhone(raw):null;
       if(raw&&!ph){toast("Nomor WhatsApp belum valid");$("pPhone").focus();return;}
       if(p&&v){const old=p.name;p.name=v;saveBill(b);if(ph)setPhone(v,ph);else if(!raw&&phoneOf(old)&&ckey(old)===ckey(v))setPhone(v,null);}
@@ -1418,7 +1600,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
   function drawBill(ctx,b,C,W){
-    const P={bg:"#f3f4f1",paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",teal:"#0f766e",tealSoft:"#dff2ee",tealInk:"#0b5d56",yellow:"#ffd23f",dark:"#15191e",dark2:"#2a3038"};
+    const TT=TH(),P={bg:TT.bg,paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",teal:TT.p,tealSoft:TT.l,tealInk:TT.d,yellow:TT.acc,dark:"#15191e",dark2:"#2a3038"};
     const F='"Plus Jakarta Sans",system-ui,sans-serif';
     const draw=ctx.canvas.width>1;const pad=32,inner=W-pad*2;let y=pad;
     const T=(t,x,yy,font,color,align)=>{ctx.font=font;if(draw){ctx.fillStyle=color;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";ctx.fillText(t,x,yy);}};
@@ -1476,7 +1658,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return y+pad;
   }
   function drawEvent(ctx,ev,E,W){
-    const P={bg:"#f3f4f1",paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",tealSoft:"#dff2ee",tealInk:"#0b5d56",yellow:"#ffd23f",dark:"#15191e"};
+    const TT=TH(),P={bg:TT.bg,paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",tealSoft:TT.l,tealInk:TT.d,yellow:TT.acc,dark:"#15191e"};
     const F='"Plus Jakarta Sans",system-ui,sans-serif';
     const draw=ctx.canvas.width>1;const pad=32,inner=W-pad*2;let y=pad;
     const T=(t,x,yy,font,color,align)=>{ctx.font=font;if(draw){ctx.fillStyle=color;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";ctx.fillText(t,x,yy);}};
@@ -1524,7 +1706,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return y+pad;
   }
   function drawDebt(ctx,D,W){
-    const P={bg:"#f3f4f1",paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",yellow:"#ffd23f",dark:"#15191e"};
+    const TT=TH(),P={bg:TT.bg,paper:"#ffffff",ink:"#15191e",muted:"#5c6670",line:"#e3e6e0",yellow:TT.acc,dark:"#15191e"};
     const F='"Plus Jakarta Sans",system-ui,sans-serif';
     const draw=ctx.canvas.width>1;const pad=32,inner=W-pad*2;let y=pad;
     const T=(t,x,yy,font,color,align)=>{ctx.font=font;if(draw){ctx.fillStyle=color;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";ctx.fillText(t,x,yy);}};
@@ -1588,7 +1770,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   let downloadsCap=null;
   const shotC={key:null,blob:null,url:null,p:null};
-  const shotKey=()=>{
+  const shotKey=()=>{const k=shotKey0();return k&&themeKey()+":"+k;};
+  const shotKey0=()=>{
     if(S.view==="event"){const ev=evOf(S.eventId);return ev?"ev:"+ev.id+":"+ev.name+":"+evBills(ev.id).map(b=>b.id+b.updatedAt).join(","):null;}
     if(S.view==="debt"){const D=debtData();return D&&D.open.length?"debt:"+S.debtSlug+":"+D.open.map(r=>r.b.id+r.b.updatedAt).join(","):null;}
     const b=cur();return b?b.id+":"+b.updatedAt:null;};
