@@ -370,6 +370,15 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(SB&&SB.setBarColor)SB.setBarColor({color:t.bg}).catch(()=>{});
   }
   applyTheme();
+  const FONTS=[["s","Kecil",95,.92],["m","Normal",105,1],["l","Besar",115,1.08],["xl","Lebih besar",125,1.16]];
+  const fontKey=()=>{try{const k=localStorage.getItem("splitbill-font");return FONTS.some(f=>f[0]===k)?k:"m";}catch(e){return "m";}};
+  function applyFont(k){
+    if(k){try{localStorage.setItem("splitbill-font",k);}catch(e){}}
+    const f=FONTS.find(x=>x[0]===fontKey());
+    if(SB&&SB.setTextZoom){SB.setTextZoom({percent:f[2]}).catch(()=>{});document.documentElement.style.zoom="";}
+    else document.documentElement.style.zoom=f[3]===1?"":String(f[3]);
+  }
+  applyFont();
   const COLORS=["#3b6fd8","#d9480f","#7a4fc4","#0f8a5f","#c2255c","#a86b00","#1c7ed6","#6741d9","#e8590c","#2b8a3e"];
   const LKEY="splitbill-v2",OLDKEY="splitbill-v1";
   const $=id=>document.getElementById(id);
@@ -1300,6 +1309,10 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="phInp")updPhGo();});
   $("app").addEventListener("input",e=>{if(e.target.id==="cQ")filterContacts();});
   $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="pName")apSuggest();});
+  $("sheetRoot").addEventListener("mousedown",e=>{
+    const b=e.target.closest("button,a.btn");const a=document.activeElement;
+    if(b&&a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="file"&&$("sheetRoot").contains(a))e.preventDefault();
+  });
   document.addEventListener("click",e=>{
     const go=e.target.closest("#phGo");if(!go)return;
     const ph=normPhone($("phInp").value);
@@ -1341,7 +1354,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="18";
+  const APP_VER="19";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
@@ -1367,6 +1380,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
         <button type="button" class="btn sm" data-act="invite-open" style="align-self:flex-start">Tempel link undangan</button>
         ${d.workerUrl?`<button type="button" class="btn sm" data-act="admin-open" style="align-self:flex-start">Kelola kode akses (pemilik)</button>`:""}
         <p class="small">Kosongkan alamat server untuk memakai OCR di HP (gratis, tapi kurang akurat).</p></div>`}
+      <div class="setbox"><b>Ukuran huruf</b><div class="seg" role="radiogroup" aria-label="Ukuran huruf">${FONTS.map(f=>`<button type="button" role="radio" data-act="font" data-k="${f[0]}" aria-pressed="${fontKey()===f[0]}" aria-checked="${fontKey()===f[0]}">${f[1]}</button>`).join("")}</div><p class="small" style="margin-top:-4px">Langsung berlaku dan tersimpan di HP ini.</p></div>
       <div class="setbox"><b>Tema warna</b><p class="small" style="margin-top:-6px">Langsung berlaku dan tersimpan di HP ini.</p>${themeTiles()}</div>
       <div class="setbox"><b>Cadangan data</b>
         <p class="small">${S.remote==="cloud"?"Data tersimpan di akunmu. Cadangan berguna untuk dipindah ke web app.":"Data hanya tersimpan di HP ini. Unduh cadangan secara berkala supaya tidak hilang."}</p>
@@ -1558,6 +1572,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "pay-save":()=>{const b=cur(),d=S.sheet.draft;const info=$("payInfo").value.trim();b.payerId=d.payerId;b.payInfo=info;
       if($("payDefault").checked){S.settings.payInfo=info;saveSettings();}saveBill(b);closeSheet();render();},
     "settings":()=>sheetSettings(),
+    "font":el=>{applyFont(el.dataset.k);document.querySelectorAll('[data-act="font"]').forEach(x=>{const on=x.dataset.k===el.dataset.k;x.setAttribute("aria-pressed",on);x.setAttribute("aria-checked",on);});},
     "set-defround":el=>{const d=S.sheet.draft;d.myName=$("setName").value;d.payInfo=$("setPay").value;if($("setWorker")){d.workerUrl=$("setWorker").value;d.accessCode=$("setCode").value;}d.round=Number(el.dataset.r)||0;renderSettingsSheet();},
     "settings-save":()=>{const d=S.sheet.draft;
       S.settings={myName:$("setName").value.trim(),payInfo:$("setPay").value.trim(),round:d.round,
@@ -1955,11 +1970,12 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     S.sheet={type:"share"};
     openSheet(`${grab}<div class="sh"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">${forShare?"Pratinjau sebelum dikirim":"Gambar tagihan"}</span><h2>${forShare?"Cek dulu gambarnya":"Gambar tagihan"}</h2></div></div>
       <div class="shot"><img src="${shotC.url}" alt="Gambar ringkasan tagihan per orang"></div>
-      <p class="small">${canShare?(forShare?(SB?"Kalau sudah sesuai, tap Kirim lalu pilih grup tujuan di WhatsApp.":"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan."):"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
-      ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${I.share}Kirim ke WhatsApp/grup</button>`:""}
+      <p class="small">${canShare?(forShare?(SB&&shareTo()?`Kalau sudah sesuai, tap Kirim. Chat WhatsApp ${esc(shareTo().name)} langsung terbuka.`:SB?"Kalau sudah sesuai, tap Kirim lalu pilih grup tujuan di WhatsApp.":"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan."):"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
+      ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${SB&&shareTo()?`${I.chat}Kirim ke WhatsApp ${esc(shareTo().name)}`:`${I.share}Kirim ke WhatsApp/grup`}</button>`:""}
       <div class="sacts"><button type="button" class="btn ${canShare?"":"teal"} grow" data-act="shot-save">Simpan gambar</button>${canCopy?`<button type="button" class="btn grow" data-act="shot-copy">Salin gambar</button>`:""}<button type="button" class="btn" data-act="shot-close">Tutup</button></div>`);
   }
-  function doShare(){if(SB){nativeShare("","",true);return;}navigator.share({files:[shotFile()],title:"Tagihan split bill"}).catch(e=>{if(e&&e.name!=="AbortError")toast("Tidak bisa membagikan dari sini. Coba Simpan gambar.");});}
+  const shareTo=()=>{if(S.view!=="debt")return null;const D=debtData();return D&&phoneOf(D.name)?{name:D.name,phone:phoneOf(D.name)}:null;};
+  function doShare(){if(SB){const t=shareTo();nativeShare("",t?t.phone:"",true);return;}navigator.share({files:[shotFile()],title:"Tagihan split bill"}).catch(e=>{if(e&&e.name!=="AbortError")toast("Tidak bisa membagikan dari sini. Coba Simpan gambar.");});}
   function doSave(){
     if(SB){blobB64(shotC.blob).then(b=>SB.saveFile({base64:b,filename:shotName(),mime:"image/png"})).then(()=>toast("Gambar disimpan di Galeri (Pictures/Split Bill)"),e=>toast("Gambar tidak bisa disimpan ("+(e&&e.message||"error")+")"));return;}
     if(downloadsCap){downloadsCap.save({filename:shotName(),data:shotC.blob}).then(()=>toast("Gambar disimpan"),e=>{if(!e||e.code!=="declined")toast("Tidak bisa menyimpan. Tekan lama gambar untuk menyimpan.");});return;}
