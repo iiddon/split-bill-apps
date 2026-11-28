@@ -147,7 +147,8 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .ovl{position:fixed;inset:0;z-index:300;background:rgba(21,25,30,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .15s}
 .ovl .pan{width:100%;max-width:520px;max-height:92dvh;background:#fff;border-radius:26px 26px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
 .ovl .ph{display:flex;align-items:center;gap:10px}.ovl .ph h2{flex:1;font-size:19px;font-weight:800;margin:0}
-.ovl .cl{flex:1;overflow:auto;border:1px solid #eceee9;border-radius:16px;min-height:120px}
+.ovl .pan>*{flex-shrink:0}
+.ovl .cl{flex:1 1 auto;flex-shrink:1;overflow:auto;border:1px solid #eceee9;border-radius:16px;min-height:120px}
 .ovl .ci{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:58px;border:0;border-bottom:1px solid #eceee9;background:#fff;text-align:left;font:inherit;color:var(--ink)}
 .ovl .ci:last-child{border-bottom:0}.ovl .ci .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ovl .ci b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ovl .ci span{font-size:12px;color:var(--muted)}
 .ovl .ci input{width:22px;height:22px;accent-color:var(--teal);margin:0;flex:none}
@@ -347,6 +348,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
 <script>
 (function(){
   "use strict";
+  const CAP=window.Capacitor;
+  const SB=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.Plugins&&CAP.Plugins.SplitBill)||null;
+  if(SB)document.documentElement.classList.add("native");
   const THEMES={
     toska:{n:"Toska",p:"#0f766e",p2:"#14897f",l:"#dff2ee",d:"#0b5d56",bg:"#f3f4f1",acc:"#ffd23f",accS:"#fff3c4"},
     sage:{n:"Sage",pastel:1,p:"#4F7A64",p2:"#5E8A73",l:"#E8F1EC",d:"#3F6250",bg:"#F3F7F4",acc:"#F3D98B",accS:"#FBF1D3"},
@@ -363,6 +367,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const t=TH(),r=document.documentElement.style;
     [["--teal",t.p],["--teal-2",t.p2],["--teal-soft",t.l],["--teal-ink",t.d],["--bg",t.bg],["--yellow",t.acc],["--yellow-soft",t.accS]].forEach(([a,v])=>r.setProperty(a,v));
     const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",t.p);
+    if(SB&&SB.setBarColor)SB.setBarColor({color:t.bg}).catch(()=>{});
   }
   applyTheme();
   const COLORS=["#3b6fd8","#d9480f","#7a4fc4","#0f8a5f","#c2255c","#a86b00","#1c7ed6","#6741d9","#e8590c","#2b8a3e"];
@@ -374,7 +379,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   const num=s=>{const neg=/^\s*[-−]/.test(String(s));const d=String(s).replace(/[^\d]/g,"");const v=d?parseInt(d,10):0;return neg?-v:v;};
   const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const hasPct=c=>c.pct!==null&&c.pct!==undefined&&c.pct!=="";
-  const ini=n=>(String(n||"?").trim()[0]||"?").toUpperCase();
+  const ini=n=>(String(n||"").replace(/^[^\p{L}\p{N}]+/u,"")[0]||String(n||"?").trim()[0]||"?").toUpperCase();
   const I={
     cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     gal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
@@ -616,8 +621,6 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return !S.groups.some(g=>g.members.some(n=>ckey(n)===k));
   }
   /* ---------- Android app (APK): native helpers ---------- */
-  const CAP=window.Capacitor;
-  const SB=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.Plugins&&CAP.Plugins.SplitBill)||null;
   const blobB64=bl=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=no;r.readAsDataURL(bl);});
   let waList=null;
   function ovl(html){let o=$("ovl");if(!o){o=document.createElement("div");o.id="ovl";o.className="ovl";document.body.appendChild(o);}o.innerHTML=`<div class="pan" role="dialog" aria-modal="true">${html}</div>`;o.hidden=false;return o;}
@@ -682,7 +685,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     e.preventDefault();nativeShare(u.searchParams.get("text")||"",ph,!!ph);
   });
   async function readTel(){
-    try{const t=await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
+    try{const t=SB?((await SB.readClipboard())||{}).text||"":await navigator.clipboard.readText();const ph=normPhone(t);if(ph)return ph;
       toast(t&&t.trim()?"Yang disalin bukan nomor HP. Salin nomornya dari profil WhatsApp dulu.":"Belum ada nomor yang disalin. Salin nomornya dari profil WhatsApp dulu.");return null;}
     catch(e){toast("Tekan lama kolom nomor, lalu pilih Tempel");return undefined;}
   }
@@ -853,12 +856,12 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   function vHistory(){
     const list=billList();
     let owed=0;list.forEach(b=>{const C=compute(b);b.people.forEach(p=>{if(!C.isPaid(p)&&!isMe(p.name))owed+=C.per[p.id].due;});});
-    const store=S.remote==="cloud"?"Riwayat tersimpan di akunmu, jadi tetap ada saat dibuka dari HP lain.":"Riwayat tersimpan di browser HP ini saja.";
+    const store=S.remote==="cloud"?"Riwayat tersimpan di akunmu, jadi tetap ada saat dibuka dari HP lain.":SB?"":"Riwayat tersimpan di browser HP ini saja.";
     return `<header class="top"><div class="ttl"><h1 class="big">Riwayat</h1></div></header>
     <section class="sec" style="margin-top:6px">
       <div class="stat"><div><span>Jumlah tagihan</span><b class="num">${list.length}</b></div><div><span>Belum dibayar</span><b class="num">${fmt(owed)}</b></div></div>
       ${list.length?list.map(billRow).join(""):`<div class="empty">Tagihan yang kamu buat akan muncul di sini.</div>`}
-      <p class="note">${store}</p>
+      ${store?`<p class="note">${store}</p>`:""}
     </section>${navHtml()}`;
   }
   function vFriends(){
@@ -1149,6 +1152,13 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(i>=0&&i<stk.length-1){jumpTo=i;history.go(i-(stk.length-1));}
     else go("home",true);
   }
+  window.splitbillBack=function(){
+    const o=$("ovl");if(o&&!o.hidden){const x=$("cpX")||$("pmNo");if(x)x.click();else ovlClose();return true;}
+    if(stk.length>1){history.back();return true;}
+    if(S.sheet||$("sheetRoot").innerHTML){S.sheet=null;$("sheetRoot").innerHTML="";if(location.hash.endsWith(SH)){replacing=true;location.replace(location.hash.slice(0,-SH.length));}return true;}
+    if(S.view!=="home"){go("home",true);return true;}
+    return false;
+  };
   function backTo(view){const h=hashFor(view);if(stk.length>1&&stk[stk.length-2]===h)history.back();else go(view,true);}
 
   /* ---------- sheets ---------- */
@@ -1331,7 +1341,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="16";
+  const APP_VER="17";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
@@ -1941,11 +1951,11 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   function openPreview(forShare){
     if(!shotReady())return;
     const canShare=canShareFile();
-    const canCopy=!window.claude&&!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+    const canCopy=!window.claude&&(!!SB||!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write));
     S.sheet={type:"share"};
     openSheet(`${grab}<div class="sh"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">${forShare?"Pratinjau sebelum dikirim":"Gambar tagihan"}</span><h2>${forShare?"Cek dulu gambarnya":"Gambar tagihan"}</h2></div></div>
       <div class="shot"><img src="${shotC.url}" alt="Gambar ringkasan tagihan per orang"></div>
-      <p class="small">${canShare?(forShare?"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan.":"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
+      <p class="small">${canShare?(forShare?(SB?"Kalau sudah sesuai, tap Kirim lalu pilih grup tujuan di WhatsApp.":"Kalau sudah sesuai, tap Kirim lalu pilih WhatsApp dan grup tujuan."):"Tekan lama gambar untuk menyimpan atau membagikan."):"Simpan gambar, lalu kirim dari galeri ke WhatsApp. Bisa juga tekan lama gambarnya."}</p>
       ${canShare?`<button type="button" class="btn teal big" data-act="shot-share">${I.share}Kirim ke WhatsApp/grup</button>`:""}
       <div class="sacts"><button type="button" class="btn ${canShare?"":"teal"} grow" data-act="shot-save">Simpan gambar</button>${canCopy?`<button type="button" class="btn grow" data-act="shot-copy">Salin gambar</button>`:""}<button type="button" class="btn" data-act="shot-close">Tutup</button></div>`);
   }
@@ -1955,7 +1965,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     if(downloadsCap){downloadsCap.save({filename:shotName(),data:shotC.blob}).then(()=>toast("Gambar disimpan"),e=>{if(!e||e.code!=="declined")toast("Tidak bisa menyimpan. Tekan lama gambar untuk menyimpan.");});return;}
     try{const a=document.createElement("a");a.href=shotC.url;a.download=shotName();document.body.appendChild(a);a.click();a.remove();toast("Gambar diunduh");}catch(e){toast("Tekan lama gambar untuk menyimpan.");}
   }
-  function doCopyImg(){navigator.clipboard.write([new ClipboardItem({"image/png":shotC.blob})]).then(()=>toast("Gambar disalin, tinggal tempel di chat"),()=>toast("Tidak bisa menyalin gambar di sini"));}
+  function doCopyImg(){
+    if(SB){blobB64(shotC.blob).then(b=>SB.copyImage({base64:b,filename:shotName()})).then(()=>toast("Gambar disalin, tinggal tempel di chat WhatsApp"),e=>toast("Gambar tidak bisa disalin ("+(e&&e.message||"error")+")"));return;}navigator.clipboard.write([new ClipboardItem({"image/png":shotC.blob})]).then(()=>toast("Gambar disalin, tinggal tempel di chat"),()=>toast("Tidak bisa menyalin gambar di sini"));}
 
   /* ---------- receipt reading (Claude, or OCR in the browser) ---------- */
   async function shrink(file){
