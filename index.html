@@ -92,6 +92,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .sec-h h3{font-size:17px;font-weight:800}
 .link{border:0;background:none;padding:6px 0;color:var(--teal);font-weight:700;font-size:13px}
+.rowc[hidden]{display:none}
 .rowc{position:relative;background:var(--paper);border:1px solid #e8eae5;border-radius:20px;display:flex;align-items:stretch;width:100%;overflow:hidden}
 .rowmain{flex:1;min-width:0;display:flex;gap:14px;align-items:center;padding:14px 8px 14px 16px;border:0;background:none;text-align:left}
 .rowdel{width:46px;flex:none;border:0;border-left:1px solid #eef0ec;background:none;color:#8a949e;display:flex;align-items:center;justify-content:center;padding:0;font:800 12px var(--font);transition:width .15s}
@@ -157,6 +158,21 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .apsug button{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:54px;border:0;border-bottom:1px solid #eceee9;background:#fff;text-align:left;font:inherit;color:var(--ink)}
 .apsug button:last-child{border-bottom:0}.apsug .mid{flex:1;min-width:0;display:flex;flex-direction:column}.apsug b{font-size:14.5px}.apsug span{font-size:12px;color:var(--muted)}
 .wab{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--teal-ink);background:var(--teal-soft);padding:4px 8px;border-radius:8px;flex:none}
+.app.home{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.app.home .top{padding:10px 18px 2px}
+.app.home .hero{padding:16px 18px;gap:10px;border-radius:24px;margin-top:6px}
+.app.home .hero .txt{max-width:240px;gap:4px}
+.app.home .hero h2{font-size:20px}
+.app.home .hero p{font-size:13px}
+.app.home .hero .acts .btn.yellow,.app.home .hero .acts .gal{height:48px}
+.app.home .hero .acts .gal{width:48px}
+.app.home .quick{margin-top:10px}
+.app.home .quick .btn{height:44px}
+.app.home .sec{margin-top:14px;gap:8px}
+.app.home .rowmain{padding:8px 6px 8px 14px;gap:12px}
+.app.home .rowc .ico{width:40px;height:40px;border-radius:12px}
+.app.home .rowc .end{gap:4px}
+.namechips .pick{background:#fff;border:1.5px dashed var(--line);color:var(--ink)}
 .scan2{display:flex;gap:10px}.scan2 .btn{flex:1}
 .scanbox{margin:16px 18px 0;background:var(--paper);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center;color:var(--muted);font-size:14px}
 /* summary */
@@ -294,6 +310,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
 .acts2 .row .btn{flex:1}
 /* sheets */
 .backdrop{position:fixed;inset:0;background:rgba(21,25,30,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet>*{flex-shrink:0}
 .sheet{background:#fff;width:100%;max-width:480px;border-radius:30px 30px 0 0;padding:12px 22px calc(24px + env(safe-area-inset-bottom));max-height:92%;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
 .grab{width:44px;height:5px;border-radius:3px;background:#d5d9d2;align-self:center;flex:none}
 .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -837,6 +854,14 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return "";
   }
   const scanInput=into=>`<input type="file" accept="image/*" data-scan="${into||""}" aria-label="Pilih foto struk dari galeri atau file">`;
+  // Beranda fits one screen: hide the oldest recent bills that would need scrolling (Lihat semua shows them)
+  function fitHome(){
+    const rows=[...document.querySelectorAll("#recentList .rowc")];if(!rows.length)return;
+    const nav=document.querySelector(".nav");const limit=(nav?nav.getBoundingClientRect().top:innerHeight)-8;
+    let hidden=0;for(let i=rows.length-1;i>=2;i--){if(rows[i].getBoundingClientRect().bottom+window.scrollY>limit){rows[i].hidden=true;hidden++;}else break;}
+    const more=$("recentMore");if(more)more.hidden=!(hidden||billList().length>4);
+  }
+  window.addEventListener("resize",()=>{if(S.view==="home"){document.querySelectorAll("#recentList .rowc").forEach(r=>r.hidden=false);fitHome();}});
   function vHome(){
     const list=billList().slice(0,4);
     const d=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"});
@@ -858,8 +883,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     </div>
     ${evList().length?`<section class="sec" aria-labelledby="ev-h"><div class="sec-h"><h3 id="ev-h">Acara</h3></div>${evList().slice(0,3).map(evRow).join("")}</section>`:""}
     <section class="sec" aria-labelledby="recent-h">
-      <div class="sec-h"><h3 id="recent-h">Tagihan terakhir</h3>${billList().length>4?`<button type="button" class="link" data-act="nav" data-view="history">Lihat semua</button>`:""}</div>
-      ${list.length?list.map(billRow).join(""):`<div class="empty">Belum ada tagihan. Foto struk pertamamu, atau isi item secara manual.</div>`}
+      <div class="sec-h"><h3 id="recent-h">Tagihan terakhir</h3><button type="button" class="link" id="recentMore" data-act="nav" data-view="history" ${billList().length>4?"":"hidden"}>Lihat semua</button></div>
+      ${list.length?`<div id="recentList" style="display:flex;flex-direction:column;gap:8px">${list.map(billRow).join("")}</div>`:`<div class="empty">Belum ada tagihan. Foto struk pertamamu, atau isi item secara manual.</div>`}
     </section>${navHtml()}`;
   }
   function vHistory(){
@@ -1119,10 +1144,11 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     </div>`;
   }
   function render(){
-    $("app").classList.toggle("wide",S.view==="contacts");
+    $("app").classList.toggle("wide",S.view==="contacts");$("app").classList.toggle("home",S.view==="home");
     const v={home:vHome,history:vHistory,friends:vFriends,contacts:vContacts,items:vItems,summary:vSummary,debt:vDebt,event:vEvent}[S.view]||vHome;
     $("app").innerHTML=v();
     if(S.view==="contacts"&&S.cQ)filterContacts();
+    if(S.view==="home")fitHome();
     if((S.view==="summary"&&cur()&&cur().people.length)||(S.view==="event"&&evOf(S.eventId))||(S.view==="debt"&&debtData()&&debtData().open.length))setTimeout(prepareShot,30);
   }
   /* navigation: each screen (and an open sheet) is a #hash entry, so the phone's back button steps back inside the app */
@@ -1253,16 +1279,18 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     const m=waList.filter(c=>c.name.toLowerCase().includes(q)&&!inBill.has(ckey(c.name))).sort((a,c)=>(c.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,3);
     box.hidden=!m.length;box.innerHTML=m.map(c=>`<button type="button" data-act="ap-sug" data-ph="${c.phone}"><span class="av" style="--c:${COLORS[Math.abs([...c.phone].reduce((a,x)=>a+x.charCodeAt(0),0))%COLORS.length]}">${esc(ini(c.name))}</span><span class="mid"><b>${esc(c.name)}</b><span>${esc(fmtPhone(c.phone))}</span></span>${c.wa?`<span class="wab">${I.chat}WA</span>`:""}</button>`).join("");
   }
+  const colorOf=n=>{const b=S.sheet&&S.sheet.type==="addPerson"&&cur();const p=b&&b.people.find(x=>ckey(x.name)===ckey(n));return p&&p.color||COLORS[Math.abs([...ckey(n)].reduce((a,c)=>a+c.charCodeAt(0),0))%COLORS.length];};
+  function npRefresh(){if(S.sheet&&S.sheet.type==="group")gRefresh();else sheetAddPerson();}
   function newfHtml(){
     const q=(S.sheet&&S.sheet.newQ)||[];const n=q[0];if(!n)return "";
-    return `<div class="newf"><div class="nh"><span class="av l" style="--c:${(cur().people.find(p=>ckey(p.name)===ckey(n))||{}).color||COLORS[0]}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya? Salin nomornya dari profil WhatsApp, lalu ketuk Tempel nomor.</span></div></div>
+    return `<div class="newf"><div class="nh"><span class="av l" style="--c:${colorOf(n)}">${esc(ini(n))}</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">${esc(n)}</b><span class="tag">Teman baru</span></div><span class="small">Simpan nomor WhatsApp-nya? Salin nomornya dari profil WhatsApp, lalu ketuk Tempel nomor.</span></div></div>
       ${S.sheet.npType?`<div class="frow"><label class="lbl">Nomor WhatsApp<input class="inp" id="npTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="mis. 0812 3456 7890"></label><button type="button" class="btn teal" data-act="np-save">Simpan</button></div><div class="telrow"><button type="button" class="btn sm" data-act="paste-tel" data-target="npTel">Tempel nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`
       :`<div class="na"><button type="button" class="btn sm teal" data-act="np-paste">Tempel nomor</button>${canPick()?`<button type="button" class="btn sm" data-act="np-pick">${SB?"Dari kontak WA":"Dari kontak HP"}</button>`:""}<button type="button" class="btn sm" data-act="np-type">Ketik nomor</button><button type="button" class="btn sm ghost" data-act="np-skip">Lewati</button></div>`}</div>`;
   }
   function npDone(ph){
     const n=S.sheet.newQ.shift();
     if(ph)setPhone(n,ph);else if(!S.contacts[ckey(n)]){S.contacts[ckey(n)]={name:n};saveContacts();}
-    S.sheet.npType=false;render();sheetAddPerson();if(ph)toast(`Nomor ${n} disimpan`);
+    S.sheet.npType=false;if(S.sheet.type!=="group")render();npRefresh();if(ph)toast(`Nomor ${n} disimpan`);
   }
   function apDynHtml(b){
     const names=knownNames(b);
@@ -1308,7 +1336,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="phInp")updPhGo();});
   $("app").addEventListener("input",e=>{if(e.target.id==="cQ")filterContacts();});
-  $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="pName")apSuggest();});
+  $("sheetRoot").addEventListener("input",e=>{if(e.target.id==="pName")apSuggest();if(e.target.id==="gMember")gRefresh();});
   $("sheetRoot").addEventListener("mousedown",e=>{
     const b=e.target.closest("button,a.btn");const a=document.activeElement;
     if(b&&a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="file"&&$("sheetRoot").contains(a))e.preventDefault();
@@ -1354,7 +1382,7 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     return `<span class="small" style="font-weight:700">Bawaan</span><div class="themes" role="radiogroup" aria-label="Tema bawaan">${E.filter(([,t])=>!t.pastel).map(tile).join("")}</div>
       <span class="small" style="font-weight:700">Pastel lembut</span><div class="themes" role="radiogroup" aria-label="Tema pastel">${E.filter(([,t])=>t.pastel).map(tile).join("")}</div>`;
   }
-  const APP_VER="19";
+  const APP_VER="20";
   async function apkCheck(){
     try{const info=await SB.appInfo();const box=$("apkInfo");if(!box)return;
       box.innerHTML=`Tampilan &amp; fitur versi ${APP_VER} · update otomatis<br>APK Android ${esc(info.versionName||"?")}${info.whatsapp||info.whatsappBusiness?"":" · WhatsApp belum terpasang"}`;
@@ -1497,16 +1525,34 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
   }
   function sheetGroup(gid,preset){
     const g=gid?S.groups.find(x=>x.id===gid):null;
-    S.sheet={type:"group",gid:gid||null,draft:{name:g?g.name:(preset&&preset.name)||"",members:g?[...g.members]:((preset&&preset.members)||[])}};
+    S.sheet={type:"group",newQ:[],gid:gid||null,draft:{name:g?g.name:(preset&&preset.name)||"",members:g?[...g.members]:((preset&&preset.members)||[])}};
     renderGroupSheet();
+  }
+  function gDynHtml(){
+    const d=S.sheet.draft;const inG=new Set(d.members.map(ckey));
+    const q=(($("gMember")||{}).value||"").trim().toLowerCase();
+    const fr=friendDir().filter(f=>!inG.has(f.key)&&(!q||f.name.toLowerCase().includes(q)));
+    return `${newfHtml()}
+      <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Anggota (${d.members.length})</b>${gChipsHtml(d)}</div>
+      ${fr.length?`<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">${q?"Cocok di Daftar teman":"Pilih dari Daftar teman"}</b><div class="namechips">${fr.slice(0,40).map(f=>`<button type="button" class="pick" data-act="g-pick" data-key="${esc(f.key)}" aria-label="Tambah ${esc(f.name)}">${I.plus}${esc(f.name)}${f.me?" (kamu)":""}${f.phone?`<span style="color:var(--teal);display:flex" title="Punya nomor WhatsApp">${I.chat}</span>`:""}</button>`).join("")}</div>${fr.length>40?`<p class="small">Ketik nama untuk mencari ${fr.length-40} teman lainnya.</p>`:""}</div>`
+      :q?`<p class="small">"${esc(q)}" belum ada di Daftar teman. Tekan Tambah untuk menambahkannya sebagai teman baru.</p>`:""}`;
+  }
+  function gRefresh(){const x=$("gDyn");if(x)x.innerHTML=gDynHtml();}
+  function gAdd(name,phone){
+    const d=S.sheet.draft;const v=String(name||"").trim();if(!v)return false;
+    if(d.members.some(m=>ckey(m)===ckey(v))){toast("Nama itu sudah ada");return false;}
+    const fresh=!phone&&isNewName(v);d.members.push(v);if(phone)setPhone(v,phone);
+    if(fresh&&!(S.sheet.newQ||[]).some(x=>ckey(x)===ckey(v))){S.sheet.newQ=(S.sheet.newQ||[]).concat(v);S.sheet.npType=false;}
+    return true;
   }
   function gChipsHtml(d){return d.members.length?`<div class="namechips">${d.members.map((m,i)=>`<button type="button" class="x" data-act="g-rm" data-i="${i}" aria-label="Hapus ${esc(m)}">${esc(m)} ${I.x}</button>`).join("")}</div>`:`<p class="small">Belum ada anggota.</p>`;}
   function renderGroupSheet(){
     const d=S.sheet.draft;
     openSheet(`${grab}<div class="sh"><h2>${S.sheet.gid?"Edit grup":"Grup baru"}</h2></div>
       <label class="lbl">Nama grup<input class="inp" id="gName" value="${esc(d.name)}" placeholder="mis. Tim kantor" autocomplete="off"></label>
-      <form class="frow" data-form="g-add"><label class="lbl">Tambah anggota<input class="inp" id="gMember" placeholder="Nama" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Tambah</button></form>
-      <div id="gChips">${gChipsHtml(d)}</div>
+      <form class="frow" data-form="g-add"><label class="lbl">Tambah anggota<input class="inp" id="gMember" placeholder="Cari teman atau ketik nama baru" autocomplete="off" enterkeyhint="done"></label><button class="btn" type="submit">Tambah</button></form>
+      ${canPick()?`<button type="button" class="btn sm" data-act="g-wa" style="align-self:flex-start;margin-top:-6px">${SB?"Pilih dari kontak WA":"Pilih dari kontak HP"}</button>`:""}
+      <div id="gDyn" style="display:flex;flex-direction:column;gap:14px">${gDynHtml()}</div>
       <div class="sacts">${S.sheet.gid?`<button type="button" class="btn danger" data-act="g-del">Hapus grup</button>`:""}<button type="button" class="btn teal big grow" data-act="g-save">Simpan grup</button></div>`);
   }
 
@@ -1604,11 +1650,11 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "ap-pick":async()=>{const c=await pickRaw();if(!c)return;const b=cur();const name=c.name||fmtPhone(c.tel);
       const ex=b.people.find(p=>ckey(p.name)===ckey(name));if(!ex)addPerson(b,name);saveBill(b);setPhone(ex?ex.name:name,c.tel);render();sheetAddPerson();toast(ex?`Nomor ${name} disimpan`:`${name} ditambahkan`);},
     "paste-tel":el=>pasteInto(el.dataset.target),
-    "np-paste":async()=>{const ph=await readTel();if(ph)npDone(ph);else if(ph===undefined){S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);}},
+    "np-paste":async()=>{const ph=await readTel();if(ph)npDone(ph);else if(ph===undefined){S.sheet.npType=true;npRefresh();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);}},
     "ap-sug":el=>{const c=(waList||[]).find(x=>x.phone===el.dataset.ph);if(!c)return;const b=cur();
       if(!b.people.some(p=>ckey(p.name)===ckey(c.name)))addPerson(b,c.name);saveBill(b);setPhone(c.name,c.phone);$("pName").value="";render();sheetAddPerson();toast(`${c.name} ditambahkan`);},
     "np-pick":async()=>{const c=await pickRaw();if(c)npDone(c.tel);},
-    "np-type":()=>{S.sheet.npType=true;sheetAddPerson();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);},
+    "np-type":()=>{S.sheet.npType=true;npRefresh();setTimeout(()=>{const x=$("npTel");x&&x.focus();},40);},
     "np-save":()=>{const raw=$("npTel").value.trim();const ph=normPhone(raw);if(!ph){toast("Nomor WhatsApp belum valid");$("npTel").focus();return;}npDone(ph);},
     "np-skip":()=>npDone(null),
     "ph-del":el=>armed(el,"Tap lagi",()=>{setPhone(S.sheet.name,null);closeSheet();render();toast("Nomor dihapus");}),
@@ -1660,7 +1706,9 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
     "group-new":()=>sheetGroup(null),
     "group-edit":el=>sheetGroup(el.dataset.gid),
     "group-use":el=>{const g=S.groups.find(x=>x.id===el.dataset.gid);if(!g)return;const b=newBill(g.name);g.members.forEach(m=>addPerson(b,m));saveBill(b);S.curId=b.id;go("items");},
-    "g-rm":el=>{S.sheet.draft.members.splice(Number(el.dataset.i),1);$("gChips").innerHTML=gChipsHtml(S.sheet.draft);},
+    "g-rm":el=>{S.sheet.draft.members.splice(Number(el.dataset.i),1);gRefresh();},
+    "g-pick":el=>{const f=friendDir().find(x=>x.key===el.dataset.key);if(f&&gAdd(f.name)){const i=$("gMember");if(i)i.value="";gRefresh();}},
+    "g-wa":async()=>{const c=await pickRaw();if(!c)return;if(gAdd(c.name||fmtPhone(c.tel),c.tel)){gRefresh();toast(`${c.name||"Kontak"} ditambahkan`);}},
     "g-del":el=>armed(el,"Tap lagi untuk hapus",()=>{S.groups=S.groups.filter(g=>g.id!==S.sheet.gid);saveGroups();closeSheet();render();}),
     "g-save":()=>{
       const d=S.sheet.draft;d.name=$("gName").value.trim();const extra=$("gMember").value.trim();if(extra&&!d.members.includes(extra))d.members.push(extra);
@@ -1735,8 +1783,8 @@ a.btn[aria-disabled="true"]{pointer-events:auto}
       adminDo({action:"create",name:n,limit:lim},j=>`Kode untuk ${n}: ${j.code}`);return;}
     if(f==="ev-create"){const v=$("evName").value.trim();if(!v){$("evName").focus();return;}const ev={id:uid(),name:v,createdAt:Date.now()};S.events.unshift(ev);saveEvents();b.eventId=ev.id;saveBill(b);closeSheet();render();toast(`Acara ${v} dibuat`);}
     if(f==="ev-rename"){const ev=evOf(S.eventId);const v=$("evTitle").value.trim();if(ev&&v){ev.name=v;saveEvents();}closeSheet();render();}
-    if(f==="g-add"){const inp=$("gMember");const v=inp.value.trim();if(!v)return;if(S.sheet.draft.members.some(m=>m.toLowerCase()===v.toLowerCase())){toast("Nama itu sudah ada");return;}
-      S.sheet.draft.members.push(v);inp.value="";$("gChips").innerHTML=gChipsHtml(S.sheet.draft);}
+    if(f==="g-add"){const inp=$("gMember");const v=inp.value.trim();if(!v)return;
+      const ex=friendDir().find(x=>x.key===ckey(v));if(gAdd(ex?ex.name:v)){inp.value="";gRefresh();}}
   });
 
   /* ---------- copy & image ---------- */
